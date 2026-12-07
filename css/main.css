@@ -893,39 +893,33 @@ body.entered .pl{opacity:1;transform:none}
 .feat-cell b{font-size:14px;font-weight:800;color:var(--rg-2)}
 .feat-cell small{font-size:11px;color:#a78a95}
 
-.border-run{isolation:isolate}
-.border-run::after{
-  content:"";position:absolute;inset:-40%;border-radius:0;z-index:0;
-  background:conic-gradient(from 0deg, transparent 0 58%, rgba(246,213,200,.95) 70%, rgba(201,142,160,.95) 78%, transparent 90% 100%);
-  animation:spin 4.8s linear infinite;
-  pointer-events:none;opacity:.75;
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-}
-/* clip the spinning glow to a thin border ring */
 .border-run{
-  -webkit-mask-image:none;
+  isolation:isolate;
+  overflow:hidden;
+  box-shadow:
+    0 0 0 1px rgba(232,180,160,.28),
+    0 14px 36px rgba(0,0,0,.35),
+    0 0 24px rgba(183,110,121,.12);
 }
 .border-run > *{position:relative;z-index:1}
 .border-run::before{
-  content:"";position:absolute;inset:1px;border-radius:inherit;z-index:0;
-  background:inherit;background-color:#0b070c;
-  pointer-events:none;
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:0;pointer-events:none;
+  padding:1.5px;
+  background:conic-gradient(from 0deg, transparent 0 55%, rgba(246,213,200,.95) 68%, rgba(201,142,160,.95) 76%, transparent 88% 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  animation:spin 4.8s linear infinite;
+  opacity:.95;
 }
-.feat.border-run::before,
-.hcard.border-run::before,
-.icard.border-run::before{
-  background:linear-gradient(160deg,#151018,#0b070c 70%);
+.border-run::after{content:none!important}
+.hcard .hcard__btn{white-space:nowrap}
+.hcard__body{max-width:62%}
+@media (min-width:1001px){
+  .hcard--ana .hcard__art{width:38%}
+  .hcard--ana .hcard__body{max-width:58%;padding-right:42%}
 }
-.hcard.border-run::before{background:linear-gradient(115deg,#0d080b 46%,#231018 100%)}
-.hcard--filled.border-run::before{background:linear-gradient(115deg,#0d080b 40%,#3a2418 100%)}
-.hcard--ana.border-run::before{background:linear-gradient(115deg,#0d080b 42%,#2a1420 100%)}
-.icard.border-run::before{background:linear-gradient(160deg,#151018,#0c080b)}
-.border-run{overflow:hidden}
 
 .cat{display:grid;gap:16px}
 .cat__title{
