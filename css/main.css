@@ -901,24 +901,30 @@ body.entered .pl{opacity:1;transform:none}
     0 14px 36px rgba(0,0,0,.35),
     0 0 24px rgba(183,110,121,.12);
 }
-.border-run > *{position:relative;z-index:1}
+.border-run > *{position:relative;z-index:2}
+/* rotating edge highlight */
 .border-run::before{
-  content:"";position:absolute;inset:0;border-radius:inherit;z-index:0;pointer-events:none;
-  padding:1.5px;
-  background:conic-gradient(from 0deg, transparent 0 55%, rgba(246,213,200,.95) 68%, rgba(201,142,160,.95) 76%, transparent 88% 100%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;
-  mask-composite:exclude;
-  animation:spin 4.8s linear infinite;
-  opacity:.95;
+  content:"";position:absolute;inset:-35%;z-index:0;pointer-events:none;
+  background:conic-gradient(from 0deg, transparent 0 62%, rgba(246,213,200,.9) 72%, rgba(201,142,160,.85) 78%, transparent 88% 100%);
+  animation:spin 5.2s linear infinite;
+  opacity:.85;
 }
-.border-run::after{content:none!important}
+/* solid fill covers the rotor so only the 1.5px rim shows */
+.border-run::after{
+  content:"";position:absolute;inset:1.5px;border-radius:calc(16px - 1.5px);z-index:1;pointer-events:none;
+  background:linear-gradient(160deg,#151018,#0b070c 72%);
+}
+.feat.border-run::after{background:linear-gradient(160deg,#151018,#0b070c 70%)}
+.hcard.border-run::after{background:linear-gradient(115deg,#0d080b 46%,#231018 100%);border-radius:calc(16px - 1.5px)}
+.hcard--filled.border-run::after{background:linear-gradient(115deg,#0d080b 40%,#3a2418 100%)}
+.hcard--ana.border-run::after{background:linear-gradient(115deg,#0d080b 42%,#2a1420 100%)}
+.icard.border-run::after{background:linear-gradient(160deg,#151018,#0c080b);border-radius:calc(16px - 1.5px)}
 .hcard .hcard__btn{white-space:nowrap}
-.hcard__body{max-width:62%}
+.hcard__body{max-width:66%}
+.hcard p{max-width:18em}
 @media (min-width:1001px){
-  .hcard--ana .hcard__art{width:38%}
-  .hcard--ana .hcard__body{max-width:58%;padding-right:42%}
+  .hcard--ana .hcard__art{width:36%}
+  .hcard--ana .hcard__body{max-width:60%;padding-right:40%}
 }
 
 .cat{display:grid;gap:16px}
