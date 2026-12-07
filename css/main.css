@@ -451,16 +451,16 @@ h3.t i{font-style:italic;color:var(--dusty-2)}
   animation:spin 5.5s linear infinite;
 }
 .ex .in{
-  position:relative;min-height:0;aspect-ratio:21/9;border-radius:26px;overflow:hidden;
+  position:relative;min-height:0;aspect-ratio:16/9;border-radius:26px;overflow:hidden;
   background:#0a0608;isolation:isolate;padding:0;
 }
 .ex .in img{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% 12%;
   opacity:.95;z-index:-2;
 }
-@media (max-width:760px){
-  .ex .in{aspect-ratio:4/5}
-  .ex .in img{object-position:50% 12%}
+@media (max-width:900px){
+  .ex .in{aspect-ratio:4/5;max-width:520px;margin-inline:auto}
+  .ex .in img{object-position:50% 8%}
 }
 .ex-sold .in::after{display:none}
 
