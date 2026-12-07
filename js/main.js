@@ -27,15 +27,15 @@
     };
     resize();
     addEventListener("resize", resize, { passive: true });
-    const count = Math.min(70, Math.floor((innerWidth * innerHeight) / 18000));
+    const count = Math.min(110, Math.floor((innerWidth * innerHeight) / 12000));
     for (let i = 0; i < count; i++) {
       particles.push({
         x: Math.random() * innerWidth,
         y: Math.random() * innerHeight,
-        r: Math.random() * 1.8 + 0.4,
-        vx: (Math.random() - 0.5) * 0.25,
-        vy: -Math.random() * 0.35 - 0.05,
-        a: Math.random() * 0.45 + 0.1,
+        r: Math.random() * 2.4 + 0.6,
+        vx: (Math.random() - 0.5) * 0.32,
+        vy: -Math.random() * 0.42 - 0.08,
+        a: Math.random() * 0.55 + 0.18,
       });
     }
     const tick = () => {
