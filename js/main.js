@@ -315,16 +315,7 @@
     auto();
   }
 
-  /* ---------- sponsor tabs ---------- */
-  const tabs = $$(".tabs button");
-  const groups = $$("#sponsorlar [data-g]");
-  tabs.forEach((b) => {
-    b.onclick = () => {
-      tabs.forEach((x) => x.classList.toggle("on", x === b));
-      const v = b.dataset.t;
-      groups.forEach((gEl) => gEl.classList.toggle("hid", v !== "all" && gEl.dataset.g !== v));
-    };
-  });
+  /* sponsor tabs removed in wall v2 layout */
 
   /* mobile nav active state */
   const mLinks = $$(".mnav a");
