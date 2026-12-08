@@ -1,0 +1,20 @@
+{
+  "name": "selenaholic-obs-telegram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Windows OBS Studio + Telegram canlı yayın yardımcı paketi (Selena)",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "diagnose": "node src/diagnose.js",
+    "test": "node --test tests/**/*.test.js",
+    "test:cloud": "node scripts/cloud-test.mjs",
+    "pack:windows": "node scripts/make-download-zip.mjs"
+  },
+  "dependencies": {
+    "obs-websocket-js": "^5.0.6"
+  }
+}
