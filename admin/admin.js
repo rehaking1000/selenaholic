@@ -383,13 +383,17 @@
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
     const path = `${itemId}/${role}-${Date.now()}.${ext}`;
     const { error } = await sb.storage.from("media").upload(path, file, {
-      cacheControl: "3600",
+      // Short cache + unique path + ?v= bust so public logo updates immediately.
+      cacheControl: "60",
       upsert: true,
       contentType: file.type || "image/png",
     });
     if (error) throw error;
     const { data } = sb.storage.from("media").getPublicUrl(path);
-    return `${data.publicUrl}?v=${Date.now()}`;
+    if (!data?.publicUrl) throw new Error("Storage public URL alınamadı.");
+    // Always return a fresh URL distinct from background_image_url.
+    const base = String(data.publicUrl).split("?")[0];
+    return `${base}?v=${Date.now()}`;
   };
 
   const saveItem = async (id, card) => {

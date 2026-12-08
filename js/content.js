@@ -27,15 +27,29 @@
   const withCacheBust = (src, updatedAt) => {
     const raw = String(src || "").trim();
     if (!raw) return "";
-    const absolute = safeHttpUrl(raw);
-    const safe = absolute || raw;
+    // Prefer absolute http(s); allow site-relative asset paths.
+    let safe = safeHttpUrl(raw) || raw;
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(safe) && !/^https?:\/\//i.test(safe)) return "";
+
+    const token = updatedAt
+      ? String(Date.parse(updatedAt) || updatedAt)
+      : String(Date.now());
+
     if (!/^https?:\/\//i.test(safe) && !safe.startsWith("/") && !safe.startsWith("assets/")) {
-      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(safe)) return "";
+      return safe;
     }
-    if (!/^https?:\/\//i.test(safe)) return safe;
-    const token = updatedAt ? String(Date.parse(updatedAt) || updatedAt) : String(Date.now());
-    const join = safe.includes("?") ? "&" : "?";
-    return `${safe}${join}v=${encodeURIComponent(token)}`;
+
+    // Strip prior bust params then set a fresh one so replacements always win.
+    try {
+      const base = /^https?:\/\//i.test(safe) ? undefined : window.location.href;
+      const u = new URL(safe, base);
+      u.searchParams.delete("v");
+      u.searchParams.set("v", token);
+      return /^https?:\/\//i.test(safe) ? u.href : `${u.pathname}?${u.searchParams.toString()}`;
+    } catch {
+      const clean = safe.split("?")[0];
+      return `${clean}?v=${encodeURIComponent(token)}`;
+    }
   };
 
   const collect = (el, sel) => {
@@ -43,6 +57,18 @@
     if (el.matches?.(sel)) out.push(el);
     el.querySelectorAll(sel).forEach((n) => out.push(n));
     return out;
+  };
+
+  const setImgSrc = (img, src) => {
+    // Force the browser to drop any stale decoded frame / cached binding.
+    img.removeAttribute("srcset");
+    img.removeAttribute("sizes");
+    if (img.getAttribute("src") !== src) {
+      img.setAttribute("src", src);
+    } else {
+      img.removeAttribute("src");
+      img.setAttribute("src", src);
+    }
   };
 
   const applyImageRole = (el, role, imageUrl, updatedAt) => {
@@ -53,7 +79,7 @@
 
     if (imageUrl) {
       const src = withCacheBust(imageUrl, updatedAt);
-      if (!src) return;
+      if (!src || !imgs.length) return;
       el.classList.add(className);
       media.forEach((m) => {
         m.hidden = false;
@@ -64,8 +90,7 @@
       imgs.forEach((img) => {
         img.hidden = false;
         img.removeAttribute("hidden");
-        img.src = src;
-        img.removeAttribute("srcset");
+        setImgSrc(img, src);
       });
       return;
     }
@@ -83,7 +108,7 @@
       if (fallback) {
         img.hidden = false;
         img.removeAttribute("hidden");
-        img.src = fallback;
+        setImgSrc(img, withCacheBust(fallback, updatedAt) || fallback);
         return;
       }
       img.removeAttribute("src");
@@ -131,6 +156,7 @@
         });
       }
 
+      // Apply independently — never copy logo into bg or vice versa.
       applyImageRole(el, "logo", logo, item.updated_at);
       applyImageRole(el, "bg", bg, item.updated_at);
 
@@ -148,28 +174,21 @@
   };
 
   try {
-    const { data, error } = await sb
+    let query = await sb
       .from("site_items")
       .select("id,section,title,subtitle,url,image_url,logo_url,background_image_url,is_active,updated_at");
-    if (error || !data) {
-      // Columns may be missing before migration — retry without new fields.
-      const fallback = await sb
+    if (query.error) {
+      query = await sb
         .from("site_items")
         .select("id,section,title,subtitle,url,image_url,is_active,updated_at");
-      if (fallback.error || !fallback.data) return;
-      document.querySelectorAll("[data-slot]").forEach((el) => {
-        el.hidden = true;
-        el.setAttribute("aria-hidden", "true");
-      });
-      fallback.data.forEach(applyItem);
-      return;
     }
+    if (query.error || !query.data) return;
 
     document.querySelectorAll("[data-slot]").forEach((el) => {
       el.hidden = true;
       el.setAttribute("aria-hidden", "true");
     });
-    data.forEach(applyItem);
+    query.data.forEach(applyItem);
   } catch (_) {
     /* keep hardcoded markup if overlay fails */
   }
