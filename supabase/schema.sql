@@ -37,6 +37,7 @@ create table if not exists public.site_items (
   background_image_url text,
   is_active boolean not null default true,
   is_occupied boolean not null default false,
+  button_text text,
   sort_order int not null default 0,
   updated_at timestamptz not null default now()
 );
@@ -44,7 +45,8 @@ create table if not exists public.site_items (
 alter table public.site_items
   add column if not exists logo_url text,
   add column if not exists background_image_url text,
-  add column if not exists is_occupied boolean not null default false;
+  add column if not exists is_occupied boolean not null default false,
+  add column if not exists button_text text;
 
 create index if not exists site_items_section_idx on public.site_items (section, sort_order);
 create index if not exists site_items_active_idx on public.site_items (is_active);

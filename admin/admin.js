@@ -73,6 +73,7 @@
   let toastTimer = 0;
   let supportsSplitColumns = true;
   let supportsOccupancyColumn = true;
+  let supportsButtonTextColumn = true;
 
   const metaFor = (id) => SLOT_META[id] || { logo: "400×160", bg: "1200×800" };
 
@@ -137,7 +138,7 @@
     if (!s.startsWith("{")) return null;
     try {
       const j = JSON.parse(s);
-      if (j && (j.v === 2 || "logo" in j || "bg" in j)) return j;
+      if (j && (j.v === 2 || "logo" in j || "bg" in j || "btn" in j || "occupied" in j)) return j;
     } catch (_) {}
     return null;
   };
@@ -151,6 +152,9 @@
       if (typeof item.is_occupied !== "boolean" && typeof packed.occupied === "boolean") {
         item.is_occupied = packed.occupied;
       }
+      if (typeof item.button_text !== "string" && typeof packed.btn === "string") {
+        item.button_text = packed.btn;
+      }
     } else if (!item.logo_url && !item.background_image_url && item.image_url) {
       if (["banner", "top", "ana"].includes(item.section)) item.background_image_url = item.image_url;
       else item.logo_url = item.image_url;
@@ -159,15 +163,18 @@
       // Sensible defaults for known sold placements until admin sets the flag.
       item.is_occupied = ["banner_1", "feat_1", "top_1", "gold_1"].includes(item.id);
     }
+    if (typeof item.button_text !== "string") item.button_text = null;
     return item;
   };
 
-  const packImageUrl = (logo, bg, occupied) =>
+  const packImageUrl = (logo, bg, occupied, buttonText) =>
     JSON.stringify({
       v: 2,
       logo: logo || null,
       bg: bg || null,
       occupied: Boolean(occupied),
+      // Preserve empty string (hide button). null = default "Dolu".
+      btn: typeof buttonText === "string" ? buttonText : null,
     });
 
   const currentUrl = (item, role) => {
@@ -412,6 +419,10 @@
               <label>Açıklama
                 <textarea data-field="subtitle" rows="2">${escapeHtml(item.subtitle || "")}</textarea>
               </label>
+              <label>Buton Yazısı
+                <input type="text" data-field="button_text" value="${escapeAttr(item.button_text ?? "Dolu")}" placeholder="Dolu" maxlength="48" autocomplete="off">
+              </label>
+              <p class="field-hint">Dolu kartın alt butonu. Özel metin yazın; alanı tamamen boşaltıp kaydederseniz buton gizlenir. Müsait sayaçlarından bağımsızdır.</p>
               <div class="img-manage">
                 <h4>Görsel yönetimi (logo ve arka plan ayrıdır)</h4>
                 <div class="img-grid">
@@ -421,7 +432,7 @@
               </div>
               <label class="toggle">
                 <input type="checkbox" data-field="is_occupied" ${item.is_occupied ? "checked" : ""}>
-                Dolu / işgal edilmiş — “Yerini al” gizlenir (aktif/pasiften bağımsız)
+                Dolu / işgal edilmiş — “Yerini al” gizlenir (aktif/pasiften ve buton yazısından bağımsız)
               </label>
               <label class="toggle">
                 <input type="checkbox" data-field="is_active" ${item.is_active ? "checked" : ""}>
@@ -591,6 +602,8 @@
       item.subtitle = card.querySelector('[data-field="subtitle"]').value.trim();
       item.is_active = card.querySelector('[data-field="is_active"]').checked;
       item.is_occupied = card.querySelector('[data-field="is_occupied"]').checked;
+      // Empty string is intentional (hide button). Do not coerce to null here.
+      item.button_text = card.querySelector('[data-field="button_text"]').value;
 
       const pend = pending[id] || {};
       const rem = pendingRemove[id] || {};
@@ -618,7 +631,12 @@
         delete rem.bg;
       }
 
-      item.image_url = packImageUrl(item.logo_url, item.background_image_url, item.is_occupied);
+      item.image_url = packImageUrl(
+        item.logo_url,
+        item.background_image_url,
+        item.is_occupied,
+        item.button_text
+      );
 
       const payload = {
         id: item.id,
@@ -640,8 +658,19 @@
       if (supportsOccupancyColumn) {
         payload.is_occupied = Boolean(item.is_occupied);
       }
+      if (supportsButtonTextColumn) {
+        payload.button_text = typeof item.button_text === "string" ? item.button_text : null;
+      }
 
       let { error } = await sb.from("site_items").upsert(payload, { onConflict: "id" });
+      if (error && supportsButtonTextColumn && /button_text|column/i.test(error.message || "")) {
+        supportsButtonTextColumn = false;
+        delete payload.button_text;
+        ({ error } = await sb.from("site_items").upsert(payload, { onConflict: "id" }));
+        if (!error) {
+          toast("button_text kolonu yok; buton yazısı image_url JSON ile kaydedildi. migration_button_text.sql çalıştırın.", "warn");
+        }
+      }
       if (error && supportsOccupancyColumn && /is_occupied|column/i.test(error.message || "")) {
         supportsOccupancyColumn = false;
         delete payload.is_occupied;
@@ -664,6 +693,7 @@
       let selectCols = "id,image_url,url,is_active,updated_at";
       if (supportsSplitColumns) selectCols = "id,logo_url,background_image_url,image_url,url,is_active,updated_at";
       if (supportsOccupancyColumn) selectCols += ",is_occupied";
+      if (supportsButtonTextColumn) selectCols += ",button_text";
       const { data: check, error: checkErr } = await sb.from("site_items").select(selectCols).eq("id", id).single();
       if (checkErr) throw new Error(`Kayıt doğrulanamadı: ${checkErr.message}`);
 
@@ -693,6 +723,14 @@
         const packedCheck = parsePacked(check.image_url);
         if (packedCheck && typeof packedCheck.occupied === "boolean") item.is_occupied = packedCheck.occupied;
       }
+      if (supportsButtonTextColumn && typeof check.button_text === "string") {
+        item.button_text = check.button_text;
+      } else {
+        const packedCheck = parsePacked(check.image_url);
+        if (packedCheck && typeof packedCheck.btn === "string") item.button_text = packedCheck.btn;
+      }
+      const btnInput = card.querySelector('[data-field="button_text"]');
+      if (btnInput) btnInput.value = typeof item.button_text === "string" ? item.button_text : "Dolu";
       item.updated_at = check.updated_at;
       pending[id] = {};
       pendingRemove[id] = {};
@@ -718,9 +756,13 @@
         occBadge.textContent = item.is_occupied ? "Dolu" : "Müsait";
         occBadge.className = "badge " + (item.is_occupied ? "occ" : "free");
       }
+      const btnLabel =
+        typeof item.button_text === "string" && item.button_text.trim() === ""
+          ? "buton gizli"
+          : `buton “${item.button_text ?? "Dolu"}”`;
       status.textContent = item.is_occupied
-        ? "Kaydedildi · Dolu (Yerini al gizli) · logo/arka plan bağımsız."
-        : "Kaydedildi · Müsait (Yerini al görünür) · logo/arka plan bağımsız.";
+        ? `Kaydedildi · Dolu · ${btnLabel} · logo/arka plan bağımsız.`
+        : `Kaydedildi · Müsait (Yerini al) · ${btnLabel} · logo/arka plan bağımsız.`;
       toast(`“${item.label || item.id}” kaydedildi.`, "ok");
     } catch (err) {
       console.error(err);
@@ -747,6 +789,7 @@
       supportsSplitColumns = true;
     }
     supportsOccupancyColumn = Boolean(data?.[0] && "is_occupied" in data[0]);
+    supportsButtonTextColumn = Boolean(data?.[0] && "button_text" in data[0]);
     Object.keys(objectUrls).forEach((k) => {
       URL.revokeObjectURL(objectUrls[k]);
       delete objectUrls[k];

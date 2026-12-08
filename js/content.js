@@ -108,7 +108,13 @@
     return false;
   };
 
-  const applyOccupancy = (el, occupied) => {
+  const resolveButtonText = (item, packed) => {
+    if (typeof item.button_text === "string") return item.button_text;
+    if (packed && typeof packed.btn === "string") return packed.btn;
+    return null; // null = default "Dolu" when occupied
+  };
+
+  const applyOccupancy = (el, occupied, buttonText) => {
     el.classList.toggle("is-occupied", occupied);
     el.classList.toggle("is-available", !occupied);
     el.classList.toggle("feat--sold", occupied && el.classList.contains("feat"));
@@ -116,15 +122,31 @@
     el.classList.toggle("hcard--filled", occupied && el.classList.contains("hcard"));
     el.classList.toggle("ph", !occupied && el.classList.contains("sl"));
 
+    // Available: always show Yerini al (occupancy-driven). Button text does not affect this.
     collect(el, "[data-slot-cta]").forEach((n) => {
       n.hidden = occupied;
       if (occupied) n.setAttribute("hidden", "");
       else n.removeAttribute("hidden");
     });
+
+    // Occupied: custom button text. null → "Dolu"; "" → hide; otherwise custom label.
     collect(el, "[data-slot-cta-filled]").forEach((n) => {
-      n.hidden = !occupied;
-      if (!occupied) n.setAttribute("hidden", "");
-      else n.removeAttribute("hidden");
+      if (!occupied) {
+        n.hidden = true;
+        n.setAttribute("hidden", "");
+        return;
+      }
+      const explicit = typeof buttonText === "string";
+      const label = explicit ? buttonText : "Dolu";
+      if (explicit && label.trim() === "") {
+        n.hidden = true;
+        n.setAttribute("hidden", "");
+        n.textContent = "";
+        return;
+      }
+      n.hidden = false;
+      n.removeAttribute("hidden");
+      n.textContent = label;
     });
   };
 
@@ -195,8 +217,10 @@
       el.removeAttribute("aria-hidden");
 
       const occupied = resolveOccupied(item, el, packed);
+      const buttonText = resolveButtonText(item, packed);
       occupancyById.set(item.id, { section: item.section, active: true, occupied });
-      applyOccupancy(el, occupied);
+      // Counters use occupancy only — button text never affects availability counts.
+      applyOccupancy(el, occupied, buttonText);
 
       const link = safeHttpUrl(item.url);
       if (link) {
@@ -246,8 +270,15 @@
     let query = await sb
       .from("site_items")
       .select(
-        "id,section,title,subtitle,url,image_url,logo_url,background_image_url,is_active,is_occupied,updated_at"
+        "id,section,title,subtitle,url,image_url,logo_url,background_image_url,is_active,is_occupied,button_text,updated_at"
       );
+    if (query.error) {
+      query = await sb
+        .from("site_items")
+        .select(
+          "id,section,title,subtitle,url,image_url,logo_url,background_image_url,is_active,is_occupied,updated_at"
+        );
+    }
     if (query.error) {
       query = await sb
         .from("site_items")
