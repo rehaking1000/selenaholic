@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/main.css?v=gold-stack-4">
+<link rel="stylesheet" href="css/main.css?v=occupy-5">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -103,21 +103,21 @@
       <!-- wide carousel -->
       <div class="car car-wide" id="car">
         <div class="trk" id="trk">
-          <div class="sl" data-slot="banner_1">
+          <div class="sl is-occupied" data-slot="banner_1" data-default-occupied="true">
             <a data-slot-url href="https://stake.com/?c=rxdkJ9bm" target="_blank" rel="noopener noreferrer" aria-label="Stake · Selena">
               <img data-default-src="assets/banner-stake.webp"  data-slot-bg src="assets/banner-stake.webp" alt="Stake · Selena" style="object-position:50% 40%" loading="eager">
               <img class="sl__logo" data-slot-logo alt="" hidden>
             </a>
           </div>
-          <div class="sl ph" data-slot="banner_2">
+          <div class="sl ph is-available" data-slot="banner_2" data-default-occupied="false">
             <img data-default-src="assets/banner-slot-1.webp"  data-slot-bg src="assets/banner-slot-1.webp" alt="" style="object-position:50% 45%" loading="lazy">
               <img class="sl__logo" data-slot-logo alt="" hidden>
-            <a class="slc" data-slot-url href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer"><b data-slot-title>Banner alanı</b><i data-slot-sub>Yerini al ↗</i></a>
+            <a class="slc" data-slot-url data-slot-cta href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer"><b data-slot-title>Banner alanı</b><i data-slot-sub>Yerini al ↗</i></a>
           </div>
-          <div class="sl ph" data-slot="banner_3">
+          <div class="sl ph is-available" data-slot="banner_3" data-default-occupied="false">
             <img data-default-src="assets/banner-slot-2.webp"  data-slot-bg src="assets/banner-slot-2.webp" alt="" style="object-position:50% 40%" loading="lazy">
               <img class="sl__logo" data-slot-logo alt="" hidden>
-            <a class="slc" data-slot-url href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer"><b data-slot-title>Banner alanı</b><i data-slot-sub>Yerini al ↗</i></a>
+            <a class="slc" data-slot-url data-slot-cta href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer"><b data-slot-title>Banner alanı</b><i data-slot-sub>Yerini al ↗</i></a>
           </div>
         </div>
         <button class="arw l" id="cl" type="button" aria-label="Önceki banner">‹</button>
@@ -143,7 +143,7 @@
 
       <!-- featured / special horizontal cards -->
       <div class="feat-stack">
-        <article class="feat feat--sold border-run" data-slot="feat_1">
+        <article class="feat feat--sold border-run is-occupied" data-slot="feat_1" data-default-occupied="true">
           <span class="feat__badge">Özel iş birliği</span>
           <img class="feat__bg" data-slot-bg alt="" hidden>
           <div class="feat__frame" aria-hidden="true"></div>
@@ -153,11 +153,12 @@
               <h4 data-slot-title>Stake · Exclusive partner</h4>
               <p data-slot-sub>Sezonun tek exclusive markası. Selena'nın vitrininde yerini aldı.</p>
             </div>
-            <span class="feat__btn feat__btn--muted">Dolu</span>
+            <a class="feat__btn" data-slot-url data-slot-cta href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer" hidden>Yerini al ↗</a>
+            <span class="feat__btn feat__btn--muted" data-slot-cta-filled>Dolu</span>
           </div>
         </article>
 
-        <article class="feat border-run feat--open" data-slot="feat_2">
+        <article class="feat border-run feat--open is-available" data-slot="feat_2" data-default-occupied="false">
           <span class="feat__badge">Özel iş birliği</span>
           <img class="feat__bg" data-slot-bg alt="" hidden>
           <div class="feat__frame" aria-hidden="true"></div>
@@ -170,7 +171,8 @@
               <h4 data-slot-title>Özel vitrin alanı</h4>
               <p data-slot-sub>Tam genişlikte öne çıkan iş birliği satırı. Topluluk ve marka duyuruları için.</p>
             </div>
-            <a class="feat__btn" data-slot-url href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">Yerini al ↗</a>
+            <a class="feat__btn" data-slot-url data-slot-cta href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">Yerini al ↗</a>
+            <span class="feat__btn feat__btn--muted" data-slot-cta-filled hidden>Dolu</span>
           </div>
         </article>
 
@@ -205,7 +207,7 @@
           </div>
         </article>
 
-        <article class="feat border-run feat--open feat--rose" data-slot="feat_3">
+        <article class="feat border-run feat--open feat--rose is-available" data-slot="feat_3" data-default-occupied="false">
           <span class="feat__badge">Özel iş birliği</span>
           <img class="feat__bg" data-slot-bg alt="" hidden>
           <div class="feat__frame" aria-hidden="true"></div>
@@ -218,31 +220,34 @@
               <h4 data-slot-title>Topluluk duyuru şeridi</h4>
               <p data-slot-sub>Kampanya, etkinlik ve iş birliği duyuruları için nötr marka alanı.</p>
             </div>
-            <a class="feat__btn" data-slot-url href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">Yerini al ↗</a>
+            <a class="feat__btn" data-slot-url data-slot-cta href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">Yerini al ↗</a>
+            <span class="feat__btn feat__btn--muted" data-slot-cta-filled hidden>Dolu</span>
           </div>
         </article>
       </div>
 
       <!-- TOP -->
-      <div class="cat">
-        <div class="cat__title"><span class="dot"></span>TOP SPONSORLAR <i>0 / 1 müsait</i></div>
+      <div class="cat" data-cat="top">
+        <div class="cat__title"><span class="dot"></span>TOP SPONSORLAR <i data-cat-count="top">1 / 2 müsait</i></div>
         <div class="grid-2">
-          <a class="hcard hcard--top hcard--filled border-run" data-slot="top_1" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="hcard hcard--top hcard--filled border-run is-occupied" data-slot="top_1" data-default-occupied="true" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <div class="hcard__body">
               <img class="hcard__logo" data-slot-logo data-default-src="assets/logo-stake.webp" src="assets/logo-stake.webp" alt="Stake" loading="lazy">
               <h5 data-slot-title>Exclusive vitrin</h5>
               <p data-slot-sub>Sezonun yüzü · Stake</p>
-              <span class="hcard__btn hcard__btn--muted">Dolu</span>
+              <span class="hcard__btn" data-slot-cta hidden>Yerini al ↗</span>
+              <span class="hcard__btn hcard__btn--muted" data-slot-cta-filled>Dolu</span>
             </div>
             <img data-default-src="assets/exclusive-stake.webp" class="hcard__art" data-slot-bg src="assets/exclusive-stake.webp" alt="" loading="lazy">
           </a>
-          <a class="hcard hcard--top border-run" data-slot="top_2" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="hcard hcard--top border-run is-available" data-slot="top_2" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <div class="hcard__body">
               <img class="hcard__logo" data-slot-logo alt="" hidden>
               <span class="hcard__logo hcard__logo--ph" data-slot-logo-ph>Logo</span>
               <h5 data-slot-title>Top sponsor alanı</h5>
               <p data-slot-sub>Geniş yatay kart · markanı öne çıkar</p>
-              <span class="hcard__btn">Yerini al ↗</span>
+              <span class="hcard__btn" data-slot-cta>Yerini al ↗</span>
+              <span class="hcard__btn hcard__btn--muted" data-slot-cta-filled hidden>Dolu</span>
             </div>
             <img data-default-src="assets/logo-ph-05.webp" class="hcard__art" data-slot-bg src="assets/logo-ph-05.webp" alt="" loading="lazy">
           </a>
@@ -250,36 +255,39 @@
       </div>
 
       <!-- ANA -->
-      <div class="cat">
-        <div class="cat__title"><span class="dot"></span>ANA SPONSORLAR <i>3 / 3 müsait</i></div>
+      <div class="cat" data-cat="ana">
+        <div class="cat__title"><span class="dot"></span>ANA SPONSORLAR <i data-cat-count="ana">3 / 3 müsait</i></div>
         <div class="grid-3">
-          <a class="hcard hcard--ana border-run" data-slot="ana_1" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="hcard hcard--ana border-run is-available" data-slot="ana_1" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <div class="hcard__body">
               <img class="hcard__logo" data-slot-logo alt="" hidden>
               <span class="hcard__logo hcard__logo--ph" data-slot-logo-ph>Logo</span>
               <h5 data-slot-title>Sezonun yüzü</h5>
               <p data-slot-sub>Ana sponsor · vitrin</p>
-              <span class="hcard__btn">Yerini al ↗</span>
+              <span class="hcard__btn" data-slot-cta>Yerini al ↗</span>
+              <span class="hcard__btn hcard__btn--muted" data-slot-cta-filled hidden>Dolu</span>
             </div>
             <img data-default-src="assets/ana-01.webp" class="hcard__art" data-slot-bg src="assets/ana-01.webp" alt="" loading="lazy">
           </a>
-          <a class="hcard hcard--ana border-run" data-slot="ana_2" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="hcard hcard--ana border-run is-available" data-slot="ana_2" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <div class="hcard__body">
               <img class="hcard__logo" data-slot-logo alt="" hidden>
               <span class="hcard__logo hcard__logo--ph" data-slot-logo-ph>Logo</span>
               <h5 data-slot-title>Kırmızı halı</h5>
               <p data-slot-sub>Ana sponsor · gece</p>
-              <span class="hcard__btn">Yerini al ↗</span>
+              <span class="hcard__btn" data-slot-cta>Yerini al ↗</span>
+              <span class="hcard__btn hcard__btn--muted" data-slot-cta-filled hidden>Dolu</span>
             </div>
             <img data-default-src="assets/ana-02.webp" class="hcard__art" data-slot-bg src="assets/ana-02.webp" alt="" loading="lazy">
           </a>
-          <a class="hcard hcard--ana border-run" data-slot="ana_3" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="hcard hcard--ana border-run is-available" data-slot="ana_3" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <div class="hcard__body">
               <img class="hcard__logo" data-slot-logo alt="" hidden>
               <span class="hcard__logo hcard__logo--ph" data-slot-logo-ph>Logo</span>
               <h5 data-slot-title>Gece vitrini</h5>
               <p data-slot-sub>Ana sponsor · sahne</p>
-              <span class="hcard__btn">Yerini al ↗</span>
+              <span class="hcard__btn" data-slot-cta>Yerini al ↗</span>
+              <span class="hcard__btn hcard__btn--muted" data-slot-cta-filled hidden>Dolu</span>
             </div>
             <img data-default-src="assets/ana-03.webp" class="hcard__art" data-slot-bg src="assets/ana-03.webp" alt="" loading="lazy">
           </a>
@@ -297,117 +305,143 @@
       </a>
 
       <!-- GOLD / VIP style -->
-      <div class="cat">
-        <div class="cat__title"><span class="dot"></span>GOLD SPONSORLAR <i>6 / 6 müsait</i></div>
+      <div class="cat" data-cat="gold">
+        <div class="cat__title"><span class="dot"></span>GOLD SPONSORLAR <i data-cat-count="gold">5 / 6 müsait</i></div>
         <div class="grid-3">
-          <a class="icard border-run" data-slot="gold_1" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="icard border-run is-occupied" data-slot="gold_1" data-default-occupied="true" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="icard__bg" data-slot-bg alt="" hidden>
             <img class="icard__logo" data-default-src="assets/logo-ph-01.webp" data-slot-logo src="assets/logo-ph-01.webp" alt="" loading="lazy">
             <b data-slot-title>Gold alan 1</b>
             <small data-slot-sub>Marka · topluluk vitrini</small>
-            <span>Yerini al ↗</span>
+            <span data-slot-cta hidden>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled>Dolu</span>
           </a>
-          <a class="icard border-run" data-slot="gold_2" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="icard border-run is-available" data-slot="gold_2" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="icard__bg" data-slot-bg alt="" hidden>
             <img class="icard__logo" data-default-src="assets/logo-ph-02.webp" data-slot-logo src="assets/logo-ph-02.webp" alt="" loading="lazy">
             <b data-slot-title>Gold alan 2</b>
             <small data-slot-sub>Marka · topluluk vitrini</small>
-            <span>Yerini al ↗</span>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="icard border-run" data-slot="gold_3" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="icard border-run is-available" data-slot="gold_3" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="icard__bg" data-slot-bg alt="" hidden>
             <img class="icard__logo" data-default-src="assets/logo-ph-03.webp" data-slot-logo src="assets/logo-ph-03.webp" alt="" loading="lazy">
             <b data-slot-title>Gold alan 3</b>
             <small data-slot-sub>Marka · topluluk vitrini</small>
-            <span>Yerini al ↗</span>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="icard border-run" data-slot="gold_4" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="icard border-run is-available" data-slot="gold_4" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="icard__bg" data-slot-bg alt="" hidden>
             <img class="icard__logo" data-default-src="assets/logo-ph-04.webp" data-slot-logo src="assets/logo-ph-04.webp" alt="" loading="lazy">
             <b data-slot-title>Gold alan 4</b>
             <small data-slot-sub>Marka · topluluk vitrini</small>
-            <span>Yerini al ↗</span>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="icard border-run" data-slot="gold_5" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="icard border-run is-available" data-slot="gold_5" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="icard__bg" data-slot-bg alt="" hidden>
             <img class="icard__logo" data-default-src="assets/logo-ph-05.webp" data-slot-logo src="assets/logo-ph-05.webp" alt="" loading="lazy">
             <b data-slot-title>Gold alan 5</b>
             <small data-slot-sub>Marka · topluluk vitrini</small>
-            <span>Yerini al ↗</span>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="icard border-run" data-slot="gold_6" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="icard border-run is-available" data-slot="gold_6" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="icard__bg" data-slot-bg alt="" hidden>
             <img class="icard__logo" data-default-src="assets/logo-ph-06.webp" data-slot-logo src="assets/logo-ph-06.webp" alt="" loading="lazy">
             <b data-slot-title>Gold alan 6</b>
             <small data-slot-sub>Marka · topluluk vitrini</small>
-            <span>Yerini al ↗</span>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
         </div>
       </div>
 
       <!-- PREMIUM / sponsor -->
-      <div class="cat">
-        <div class="cat__title"><span class="dot"></span>SPONSOR ALANLARI <i>10 / 10 müsait</i></div>
+      <div class="cat" data-cat="sponsor">
+        <div class="cat__title"><span class="dot"></span>SPONSOR ALANLARI <i data-cat-count="sponsor">10 / 10 müsait</i></div>
         <div class="grid-4">
-          <a class="pcard" data-slot="sponsor_1" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="pcard is-available" data-slot="sponsor_1" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="pcard__bg" data-slot-bg alt="" hidden>
             <img class="pcard__logo" data-default-src="assets/logo-ph-01.webp" data-slot-logo src="assets/logo-ph-01.webp" alt="" loading="lazy">
             <b data-slot-title>Sponsor 01</b>
             <small data-slot-sub>Reklam / marka alanı</small>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="pcard" data-slot="sponsor_2" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="pcard is-available" data-slot="sponsor_2" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="pcard__bg" data-slot-bg alt="" hidden>
             <img class="pcard__logo" data-default-src="assets/logo-ph-02.webp" data-slot-logo src="assets/logo-ph-02.webp" alt="" loading="lazy">
             <b data-slot-title>Sponsor 02</b>
             <small data-slot-sub>Reklam / marka alanı</small>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="pcard" data-slot="sponsor_3" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="pcard is-available" data-slot="sponsor_3" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="pcard__bg" data-slot-bg alt="" hidden>
             <img class="pcard__logo" data-default-src="assets/logo-ph-03.webp" data-slot-logo src="assets/logo-ph-03.webp" alt="" loading="lazy">
             <b data-slot-title>Sponsor 03</b>
             <small data-slot-sub>Reklam / marka alanı</small>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="pcard" data-slot="sponsor_4" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="pcard is-available" data-slot="sponsor_4" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="pcard__bg" data-slot-bg alt="" hidden>
             <img class="pcard__logo" data-default-src="assets/logo-ph-04.webp" data-slot-logo src="assets/logo-ph-04.webp" alt="" loading="lazy">
             <b data-slot-title>Sponsor 04</b>
             <small data-slot-sub>Reklam / marka alanı</small>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="pcard" data-slot="sponsor_5" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="pcard is-available" data-slot="sponsor_5" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="pcard__bg" data-slot-bg alt="" hidden>
             <img class="pcard__logo" data-default-src="assets/logo-ph-05.webp" data-slot-logo src="assets/logo-ph-05.webp" alt="" loading="lazy">
             <b data-slot-title>Sponsor 05</b>
             <small data-slot-sub>Reklam / marka alanı</small>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="pcard" data-slot="sponsor_6" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="pcard is-available" data-slot="sponsor_6" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="pcard__bg" data-slot-bg alt="" hidden>
             <img class="pcard__logo" data-default-src="assets/logo-ph-06.webp" data-slot-logo src="assets/logo-ph-06.webp" alt="" loading="lazy">
             <b data-slot-title>Sponsor 06</b>
             <small data-slot-sub>Reklam / marka alanı</small>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="pcard" data-slot="sponsor_7" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="pcard is-available" data-slot="sponsor_7" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="pcard__bg" data-slot-bg alt="" hidden>
             <img class="pcard__logo" data-default-src="assets/logo-ph-07.webp" data-slot-logo src="assets/logo-ph-07.webp" alt="" loading="lazy">
             <b data-slot-title>Sponsor 07</b>
             <small data-slot-sub>Reklam / marka alanı</small>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="pcard" data-slot="sponsor_8" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="pcard is-available" data-slot="sponsor_8" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="pcard__bg" data-slot-bg alt="" hidden>
             <img class="pcard__logo" data-default-src="assets/logo-ph-08.webp" data-slot-logo src="assets/logo-ph-08.webp" alt="" loading="lazy">
             <b data-slot-title>Sponsor 08</b>
             <small data-slot-sub>Reklam / marka alanı</small>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="pcard" data-slot="sponsor_9" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="pcard is-available" data-slot="sponsor_9" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="pcard__bg" data-slot-bg alt="" hidden>
             <img class="pcard__logo" data-default-src="assets/logo-ph-09.webp" data-slot-logo src="assets/logo-ph-09.webp" alt="" loading="lazy">
             <b data-slot-title>Sponsor 09</b>
             <small data-slot-sub>Reklam / marka alanı</small>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
-          <a class="pcard" data-slot="sponsor_10" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
+          <a class="pcard is-available" data-slot="sponsor_10" data-default-occupied="false" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">
             <img class="pcard__bg" data-slot-bg alt="" hidden>
             <img class="pcard__logo" data-default-src="assets/logo-ph-10.webp" data-slot-logo src="assets/logo-ph-10.webp" alt="" loading="lazy">
             <b data-slot-title>Sponsor 10</b>
             <small data-slot-sub>Reklam / marka alanı</small>
+            <span data-slot-cta>Yerini al ↗</span>
+            <span class="cta-filled" data-slot-cta-filled hidden>Dolu</span>
           </a>
         </div>
       </div>
@@ -594,6 +628,6 @@
 <script src="js/supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js" defer></script>
 <script src="js/main.js" defer></script>
-<script src="js/content.js?v=gold-stack-4" defer></script>
+<script src="js/content.js?v=occupy-5" defer></script>
 </body>
 </html>

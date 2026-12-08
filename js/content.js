@@ -12,6 +12,8 @@
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  const COUNT_SECTIONS = ["top", "ana", "gold", "sponsor", "featured", "banner"];
+
   const safeHttpUrl = (value) => {
     const raw = String(value || "").trim();
     if (!raw) return "";
@@ -27,7 +29,6 @@
   const withCacheBust = (src, updatedAt) => {
     const raw = String(src || "").trim();
     if (!raw) return "";
-    // Prefer absolute http(s); allow site-relative asset paths.
     let safe = safeHttpUrl(raw) || raw;
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(safe) && !/^https?:\/\//i.test(safe)) return "";
 
@@ -39,7 +40,6 @@
       return safe;
     }
 
-    // Strip prior bust params then set a fresh one so replacements always win.
     try {
       const base = /^https?:\/\//i.test(safe) ? undefined : window.location.href;
       const u = new URL(safe, base);
@@ -60,7 +60,6 @@
   };
 
   const setImgSrc = (img, src) => {
-    // Force the browser to drop any stale decoded frame / cached binding.
     img.removeAttribute("srcset");
     img.removeAttribute("sizes");
     if (img.getAttribute("src") !== src) {
@@ -69,6 +68,64 @@
       img.removeAttribute("src");
       img.setAttribute("src", src);
     }
+  };
+
+  const parsePacked = (raw) => {
+    const s = String(raw || "").trim();
+    if (!s.startsWith("{")) return null;
+    try {
+      const j = JSON.parse(s);
+      if (j && (j.v === 2 || "logo" in j || "bg" in j || "occupied" in j)) return j;
+    } catch (_) {}
+    return null;
+  };
+
+  const legacySplit = (item) => {
+    let logo = item.logo_url || null;
+    let bg = item.background_image_url || null;
+    const packed = parsePacked(item.image_url);
+    if (packed) {
+      if (!logo) logo = packed.logo || null;
+      if (!bg) bg = packed.bg || null;
+    } else {
+      const raw = String(item.image_url || "").trim();
+      if (!logo && !bg && raw) {
+        const sec = item.section;
+        if (sec === "banner" || sec === "top" || sec === "ana") bg = raw;
+        else logo = raw;
+      }
+    }
+    return { logo, bg, packed };
+  };
+
+  /** Occupancy is independent from is_active. */
+  const resolveOccupied = (item, el, packed) => {
+    if (typeof item.is_occupied === "boolean") return item.is_occupied;
+    if (packed && typeof packed.occupied === "boolean") return packed.occupied;
+    if (el?.hasAttribute("data-default-occupied")) {
+      return el.getAttribute("data-default-occupied") === "true";
+    }
+    return false;
+  };
+
+  const applyOccupancy = (el, occupied) => {
+    el.classList.toggle("is-occupied", occupied);
+    el.classList.toggle("is-available", !occupied);
+    el.classList.toggle("feat--sold", occupied && el.classList.contains("feat"));
+    el.classList.toggle("feat--open", !occupied && el.classList.contains("feat"));
+    el.classList.toggle("hcard--filled", occupied && el.classList.contains("hcard"));
+    el.classList.toggle("ph", !occupied && el.classList.contains("sl"));
+
+    collect(el, "[data-slot-cta]").forEach((n) => {
+      n.hidden = occupied;
+      if (occupied) n.setAttribute("hidden", "");
+      else n.removeAttribute("hidden");
+    });
+    collect(el, "[data-slot-cta-filled]").forEach((n) => {
+      n.hidden = !occupied;
+      if (!occupied) n.setAttribute("hidden", "");
+      else n.removeAttribute("hidden");
+    });
   };
 
   const applyImageRole = (el, role, imageUrl, updatedAt) => {
@@ -116,37 +173,30 @@
     });
   };
 
-  const legacySplit = (item) => {
-    let logo = item.logo_url || null;
-    let bg = item.background_image_url || null;
-    const raw = String(item.image_url || "").trim();
-    if (raw.startsWith("{")) {
-      try {
-        const packed = JSON.parse(raw);
-        if (!logo) logo = packed.logo || null;
-        if (!bg) bg = packed.bg || null;
-      } catch (_) {}
-    } else if (!logo && !bg && raw) {
-      const sec = item.section;
-      if (sec === "banner" || sec === "top" || sec === "ana") bg = raw;
-      else logo = raw;
-    }
-    return { logo, bg };
-  };
+  const occupancyById = new Map();
 
   const applyItem = (item) => {
     const nodes = document.querySelectorAll(`[data-slot="${CSS.escape(item.id)}"]`);
     if (!nodes.length) return;
-    const { logo, bg } = legacySplit(item);
+    const { logo, bg, packed } = legacySplit(item);
 
     nodes.forEach((el) => {
       if (!item.is_active) {
         el.hidden = true;
         el.setAttribute("aria-hidden", "true");
+        occupancyById.set(item.id, {
+          section: item.section,
+          active: false,
+          occupied: resolveOccupied(item, el, packed),
+        });
         return;
       }
       el.hidden = false;
       el.removeAttribute("aria-hidden");
+
+      const occupied = resolveOccupied(item, el, packed);
+      occupancyById.set(item.id, { section: item.section, active: true, occupied });
+      applyOccupancy(el, occupied);
 
       const link = safeHttpUrl(item.url);
       if (link) {
@@ -156,7 +206,6 @@
         });
       }
 
-      // Apply independently — never copy logo into bg or vice versa.
       applyImageRole(el, "logo", logo, item.updated_at);
       applyImageRole(el, "bg", bg, item.updated_at);
 
@@ -167,16 +216,45 @@
       }
       if (item.subtitle != null && String(item.subtitle).length) {
         el.querySelectorAll("[data-slot-sub]").forEach((n) => {
+          // Don't overwrite CTA subtitle text on available banners with empty brand copy
+          // when the node is inside a CTA — subtitle updates still apply for brand text.
           n.textContent = item.subtitle;
         });
       }
     });
   };
 
+  const updateCounters = () => {
+    const bySection = {};
+    occupancyById.forEach((info) => {
+      if (!COUNT_SECTIONS.includes(info.section)) return;
+      bySection[info.section] = bySection[info.section] || { total: 0, available: 0 };
+      // Counters reflect active placements only (hidden inactive cards don't count).
+      if (!info.active) return;
+      bySection[info.section].total += 1;
+      if (!info.occupied) bySection[info.section].available += 1;
+    });
+
+    Object.entries(bySection).forEach(([sec, stats]) => {
+      document.querySelectorAll(`[data-cat-count="${sec}"]`).forEach((el) => {
+        el.textContent = `${stats.available} / ${stats.total} müsait`;
+      });
+    });
+  };
+
   try {
     let query = await sb
       .from("site_items")
-      .select("id,section,title,subtitle,url,image_url,logo_url,background_image_url,is_active,updated_at");
+      .select(
+        "id,section,title,subtitle,url,image_url,logo_url,background_image_url,is_active,is_occupied,updated_at"
+      );
+    if (query.error) {
+      query = await sb
+        .from("site_items")
+        .select(
+          "id,section,title,subtitle,url,image_url,logo_url,background_image_url,is_active,updated_at"
+        );
+    }
     if (query.error) {
       query = await sb
         .from("site_items")
@@ -189,6 +267,7 @@
       el.setAttribute("aria-hidden", "true");
     });
     query.data.forEach(applyItem);
+    updateCounters();
   } catch (_) {
     /* keep hardcoded markup if overlay fails */
   }

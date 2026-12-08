@@ -72,6 +72,7 @@
   let activeSection = "banner";
   let toastTimer = 0;
   let supportsSplitColumns = true;
+  let supportsOccupancyColumn = true;
 
   const metaFor = (id) => SLOT_META[id] || { logo: "400×160", bg: "1200×800" };
 
@@ -147,14 +148,27 @@
     if (packed) {
       if (!item.logo_url) item.logo_url = packed.logo || null;
       if (!item.background_image_url) item.background_image_url = packed.bg || null;
+      if (typeof item.is_occupied !== "boolean" && typeof packed.occupied === "boolean") {
+        item.is_occupied = packed.occupied;
+      }
     } else if (!item.logo_url && !item.background_image_url && item.image_url) {
       if (["banner", "top", "ana"].includes(item.section)) item.background_image_url = item.image_url;
       else item.logo_url = item.image_url;
     }
+    if (typeof item.is_occupied !== "boolean") {
+      // Sensible defaults for known sold placements until admin sets the flag.
+      item.is_occupied = ["banner_1", "feat_1", "top_1", "gold_1"].includes(item.id);
+    }
     return item;
   };
 
-  const packImageUrl = (logo, bg) => JSON.stringify({ v: 2, logo: logo || null, bg: bg || null });
+  const packImageUrl = (logo, bg, occupied) =>
+    JSON.stringify({
+      v: 2,
+      logo: logo || null,
+      bg: bg || null,
+      occupied: Boolean(occupied),
+    });
 
   const currentUrl = (item, role) => {
     const rem = pendingRemove[item.id] || {};
@@ -384,7 +398,8 @@
           <div class="meta">
             <div class="title-row">
               <h3>${escapeHtml(item.label || item.id)}</h3>
-              <span class="badge ${item.is_active ? "" : "off"}">${item.is_active ? "Aktif" : "Pasif"}</span>
+              <span class="badge ${item.is_active ? "" : "off"}" data-badge-active>${item.is_active ? "Aktif" : "Pasif"}</span>
+              <span class="badge ${item.is_occupied ? "occ" : "free"}" data-badge-occ>${item.is_occupied ? "Dolu" : "Müsait"}</span>
             </div>
             <p class="slot-id">Yerleşim: <code>${escapeHtml(item.id)}</code> · Logo <strong>${escapeHtml(meta.logo)}</strong> · Arka plan <strong>${escapeHtml(meta.bg)}</strong></p>
             <div class="fields">
@@ -405,8 +420,12 @@
                 </div>
               </div>
               <label class="toggle">
+                <input type="checkbox" data-field="is_occupied" ${item.is_occupied ? "checked" : ""}>
+                Dolu / işgal edilmiş — “Yerini al” gizlenir (aktif/pasiften bağımsız)
+              </label>
+              <label class="toggle">
                 <input type="checkbox" data-field="is_active" ${item.is_active ? "checked" : ""}>
-                Sitede göster (aktif)
+                Sitede göster (aktif) — pasif kart tamamen gizlenir
               </label>
             </div>
             <div class="card-actions">
@@ -493,10 +512,19 @@
 
         card.querySelector("[data-field=is_active]")?.addEventListener("change", (e) => {
           const on = e.target.checked;
-          const badge = card.querySelector(".badge");
+          const badge = card.querySelector("[data-badge-active]");
           if (badge) {
             badge.textContent = on ? "Aktif" : "Pasif";
             badge.className = "badge" + (on ? "" : " off");
+          }
+        });
+
+        card.querySelector("[data-field=is_occupied]")?.addEventListener("change", (e) => {
+          const on = e.target.checked;
+          const badge = card.querySelector("[data-badge-occ]");
+          if (badge) {
+            badge.textContent = on ? "Dolu" : "Müsait";
+            badge.className = "badge " + (on ? "occ" : "free");
           }
         });
 
@@ -562,6 +590,7 @@
       item.title = card.querySelector('[data-field="title"]').value.trim();
       item.subtitle = card.querySelector('[data-field="subtitle"]').value.trim();
       item.is_active = card.querySelector('[data-field="is_active"]').checked;
+      item.is_occupied = card.querySelector('[data-field="is_occupied"]').checked;
 
       const pend = pending[id] || {};
       const rem = pendingRemove[id] || {};
@@ -589,7 +618,7 @@
         delete rem.bg;
       }
 
-      item.image_url = packImageUrl(item.logo_url, item.background_image_url);
+      item.image_url = packImageUrl(item.logo_url, item.background_image_url, item.is_occupied);
 
       const payload = {
         id: item.id,
@@ -608,8 +637,19 @@
         payload.logo_url = item.logo_url || null;
         payload.background_image_url = item.background_image_url || null;
       }
+      if (supportsOccupancyColumn) {
+        payload.is_occupied = Boolean(item.is_occupied);
+      }
 
       let { error } = await sb.from("site_items").upsert(payload, { onConflict: "id" });
+      if (error && supportsOccupancyColumn && /is_occupied|column/i.test(error.message || "")) {
+        supportsOccupancyColumn = false;
+        delete payload.is_occupied;
+        ({ error } = await sb.from("site_items").upsert(payload, { onConflict: "id" }));
+        if (!error) {
+          toast("is_occupied kolonu yok; doluluk image_url JSON ile kaydedildi. migration_occupancy.sql çalıştırın.", "warn");
+        }
+      }
       if (error && supportsSplitColumns && /logo_url|background_image_url|column/i.test(error.message || "")) {
         supportsSplitColumns = false;
         delete payload.logo_url;
@@ -621,9 +661,9 @@
       }
       if (error) throw new Error(`Veritabanı kaydı başarısız: ${error.message}`);
 
-      const selectCols = supportsSplitColumns
-        ? "id,logo_url,background_image_url,image_url,url,is_active,updated_at"
-        : "id,image_url,url,is_active,updated_at";
+      let selectCols = "id,image_url,url,is_active,updated_at";
+      if (supportsSplitColumns) selectCols = "id,logo_url,background_image_url,image_url,url,is_active,updated_at";
+      if (supportsOccupancyColumn) selectCols += ",is_occupied";
       const { data: check, error: checkErr } = await sb.from("site_items").select(selectCols).eq("id", id).single();
       if (checkErr) throw new Error(`Kayıt doğrulanamadı: ${checkErr.message}`);
 
@@ -647,6 +687,12 @@
       item.image_url = check.image_url;
       item.url = check.url;
       item.is_active = check.is_active;
+      if (supportsOccupancyColumn && typeof check.is_occupied === "boolean") {
+        item.is_occupied = check.is_occupied;
+      } else {
+        const packedCheck = parsePacked(check.image_url);
+        if (packedCheck && typeof packedCheck.occupied === "boolean") item.is_occupied = packedCheck.occupied;
+      }
       item.updated_at = check.updated_at;
       pending[id] = {};
       pendingRemove[id] = {};
@@ -667,7 +713,14 @@
       setRoleError(card, "bg", "");
 
       savedOk = true;
-      status.textContent = "Kaydedildi ve doğrulandı · logo ile arka plan bağımsız.";
+      const occBadge = card.querySelector("[data-badge-occ]");
+      if (occBadge) {
+        occBadge.textContent = item.is_occupied ? "Dolu" : "Müsait";
+        occBadge.className = "badge " + (item.is_occupied ? "occ" : "free");
+      }
+      status.textContent = item.is_occupied
+        ? "Kaydedildi · Dolu (Yerini al gizli) · logo/arka plan bağımsız."
+        : "Kaydedildi · Müsait (Yerini al görünür) · logo/arka plan bağımsız.";
       toast(`“${item.label || item.id}” kaydedildi.`, "ok");
     } catch (err) {
       console.error(err);
@@ -693,6 +746,7 @@
     } else {
       supportsSplitColumns = true;
     }
+    supportsOccupancyColumn = Boolean(data?.[0] && "is_occupied" in data[0]);
     Object.keys(objectUrls).forEach((k) => {
       URL.revokeObjectURL(objectUrls[k]);
       delete objectUrls[k];

@@ -1097,7 +1097,21 @@ body.entered .pl{opacity:1;transform:none}
 .icard b,.icard small,.icard span{position:relative;z-index:3}
 .icard b{font-size:13px;font-weight:800;color:var(--rg-2)}
 .icard small{font-size:11px;color:#a78a95}
-.icard span{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dusty-2)}
+.icard span,
+.icard [data-slot-cta],
+.icard .cta-filled{
+  font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dusty-2)
+}
+.icard .cta-filled,
+.pcard .cta-filled{
+  color:#a78a95;opacity:.9;
+}
+.pcard [data-slot-cta],
+.pcard .cta-filled{
+  font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dusty-2);
+}
+[data-slot-cta][hidden],
+[data-slot-cta-filled][hidden]{display:none !important}
 
 .pcard{
   position:relative;display:grid;justify-items:center;align-content:center;gap:10px;min-height:128px;
