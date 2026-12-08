@@ -43,10 +43,10 @@ admin/              # admin panel
 css/main.css
 js/main.js          # entrance, music, carousel
 js/content.js       # optional Supabase content overlay
-js/env.js           # filled at build/start from SUPABASE_* (publishable only)
-js/supabase-config.js # loads /api/public-config then falls back to env.js
-api/public-config.js  # returns project URL + anon key from host env
-server.mjs          # local/static host + env injection
+js/env.js           # static publishable URL + anon key (GitHub Pages + preview)
+js/supabase-config.js # reads window.__SELENA_ENV__ from env.js
+public/             # build output for Grok Build / Vercel (gitignored)
+server.mjs          # local preview host; can rewrite env.js from process.env
 supabase/schema.sql # tables, RLS, storage, seed
 assets/
 CNAME

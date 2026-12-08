@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Selena site + lightweight Supabase admin",
   "scripts": {
-    "build": "node scripts/write-env.mjs",
+    "build": "node scripts/prepare-public.mjs",
     "start": "node scripts/write-env.mjs && node server.mjs",
     "dev": "node scripts/write-env.mjs && node server.mjs"
   },

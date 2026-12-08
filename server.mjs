@@ -38,7 +38,10 @@ function publicConfig() {
 
 function envJs() {
   const cfg = publicConfig();
-  return `window.__SELENA_ENV__=${JSON.stringify(cfg)};\n`;
+  return (
+    "/* Static publishable Supabase config (URL + anon/publishable key only). */\n" +
+    `window.__SELENA_ENV__=${JSON.stringify(cfg)};\n`
+  );
 }
 
 function writeEnvFile() {
@@ -65,7 +68,7 @@ function safeJoin(root, reqPath) {
   return full;
 }
 
-// Materialize publishable config for local/static fallbacks (never service-role).
+// Local preview: materialize publishable config into static env.js when set.
 writeEnvFile();
 
 const server = http.createServer((req, res) => {
@@ -78,19 +81,18 @@ const server = http.createServer((req, res) => {
 
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
-  if (url.pathname === "/api/public-config") {
-    return send(res, 200, JSON.stringify(publicConfig()), "application/json; charset=utf-8");
-  }
-
+  // Prefer dynamic env when secrets are present locally; still a static file for Pages.
   if (url.pathname === "/js/env.js") {
-    return send(res, 200, envJs(), "text/javascript; charset=utf-8");
+    const cfg = publicConfig();
+    if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
+      return send(res, 200, envJs(), "text/javascript; charset=utf-8");
+    }
   }
 
   let reqPath = url.pathname;
   if (reqPath.endsWith("/")) reqPath += "index.html";
   if (reqPath === "/admin") reqPath = "/admin/index.html";
 
-  // Do not expose schema/docs via static server
   if (
     reqPath === "/supabase/schema.sql" ||
     reqPath === "/README.md" ||

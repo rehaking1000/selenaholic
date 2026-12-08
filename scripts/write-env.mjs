@@ -14,7 +14,8 @@ const cfg = {
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(
   out,
-  `/* Generated at build/start — publishable Supabase URL + anon key only */\nwindow.__SELENA_ENV__=${JSON.stringify(cfg)};\n`,
+  "/* Static publishable Supabase config (URL + anon/publishable key only). */\n" +
+    `window.__SELENA_ENV__=${JSON.stringify(cfg)};\n`,
   "utf8"
 );
 
