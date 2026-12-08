@@ -1,19 +1,14 @@
 # Proje ZIP indirme
 
-## Bu ajan çalışmasından
+Origin `/archive/...zip` linki bu hesapta 404 verebiliyor. Aşağıdaki dış host linklerini kullanın.
 
-Tam paket (kaynak + yapılandırma + Windows betikleri, `node_modules` hariç — `setup.bat` kurar):
+## Doğrudan ZIP (tıklayın)
 
-- **Sabit ad:** `/opt/cursor/artifacts/selenaholic-telegram-live-windows.zip`
-- **Tarihli kopya:** `/opt/cursor/artifacts/selenaholic-telegram-live-windows-YYYY-MM-DD.zip`
+- Geçici doğrudan indirme: https://tmpfiles.org/dl/1796709751.69e05562cf8c8d5f/wtAbi2rtS0qN/selenaholic-telegram-live-windows.zip
+- Yedek sayfa (Gofile): https://gofile.io/d/b2v0PAyJ
 
-Cursor Cloud ajan arayüzündeki **Artifacts** bölümünden bu ZIP dosyasını indirin.
+`main` website birleştirilmez. İndirdikten sonra: `setup.bat` → `PANEL_SECRET` → `start.bat`.
 
-## Kaynak kontrolünden
+## Kalıcı seçenek
 
-PR dalı: `cursor/obs-telegram-windows-947b`  
-Origin’den dalı ZIP olarak da indirebilirsiniz; ardından Windows’ta `setup.bat` çalıştırın.
-
-```bash
-npm run pack:windows
-```
+Sohbette **Publish** → `selena-live-zip` → **public** onaylayın; ardından Cursor barındırmalı indirme sayfası oluşur.
