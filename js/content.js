@@ -30,7 +30,6 @@
     const absolute = safeHttpUrl(raw);
     const safe = absolute || raw;
     if (!/^https?:\/\//i.test(safe) && !safe.startsWith("/") && !safe.startsWith("assets/")) {
-      // Reject javascript:/data: and other schemes on unresolved values
       if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(safe)) return "";
     }
     if (!/^https?:\/\//i.test(safe)) return safe;
@@ -39,18 +38,23 @@
     return `${safe}${join}v=${encodeURIComponent(token)}`;
   };
 
-  const setSlotImage = (el, imageUrl, updatedAt) => {
-    const imgs = [];
-    if (el.tagName === "IMG" && el.hasAttribute("data-slot-img")) imgs.push(el);
-    el.querySelectorAll("[data-slot-img]").forEach((img) => imgs.push(img));
+  const collect = (el, sel) => {
+    const out = [];
+    if (el.matches?.(sel)) out.push(el);
+    el.querySelectorAll(sel).forEach((n) => out.push(n));
+    return out;
+  };
 
-    const media = el.querySelectorAll("[data-slot-media]");
-    const placeholders = el.querySelectorAll("[data-slot-img-ph]");
+  const applyImageRole = (el, role, imageUrl, updatedAt) => {
+    const imgs = collect(el, `[data-slot-${role}]`);
+    const placeholders = collect(el, `[data-slot-${role}-ph]`);
+    const media = role === "logo" ? collect(el, "[data-slot-media]") : [];
+    const className = role === "logo" ? "has-slot-logo" : "has-slot-bg";
 
     if (imageUrl) {
       const src = withCacheBust(imageUrl, updatedAt);
       if (!src) return;
-      el.classList.add("has-slot-img");
+      el.classList.add(className);
       media.forEach((m) => {
         m.hidden = false;
       });
@@ -62,13 +66,11 @@
         img.removeAttribute("hidden");
         img.src = src;
         img.removeAttribute("srcset");
-        img.style.objectFit = img.style.objectFit || "";
       });
       return;
     }
 
-    // No custom image: restore defaults / hide optional media
-    el.classList.remove("has-slot-img");
+    el.classList.remove(className);
     media.forEach((m) => {
       m.hidden = true;
     });
@@ -84,15 +86,33 @@
         img.src = fallback;
         return;
       }
-      // Optional placements (community / open feature logos): clear and hide
       img.removeAttribute("src");
       img.hidden = true;
     });
   };
 
+  const legacySplit = (item) => {
+    let logo = item.logo_url || null;
+    let bg = item.background_image_url || null;
+    const raw = String(item.image_url || "").trim();
+    if (raw.startsWith("{")) {
+      try {
+        const packed = JSON.parse(raw);
+        if (!logo) logo = packed.logo || null;
+        if (!bg) bg = packed.bg || null;
+      } catch (_) {}
+    } else if (!logo && !bg && raw) {
+      const sec = item.section;
+      if (sec === "banner" || sec === "top" || sec === "ana") bg = raw;
+      else logo = raw;
+    }
+    return { logo, bg };
+  };
+
   const applyItem = (item) => {
     const nodes = document.querySelectorAll(`[data-slot="${CSS.escape(item.id)}"]`);
     if (!nodes.length) return;
+    const { logo, bg } = legacySplit(item);
 
     nodes.forEach((el) => {
       if (!item.is_active) {
@@ -111,7 +131,8 @@
         });
       }
 
-      setSlotImage(el, item.image_url, item.updated_at);
+      applyImageRole(el, "logo", logo, item.updated_at);
+      applyImageRole(el, "bg", bg, item.updated_at);
 
       if (item.title != null && String(item.title).length) {
         el.querySelectorAll("[data-slot-title]").forEach((n) => {
@@ -129,8 +150,20 @@
   try {
     const { data, error } = await sb
       .from("site_items")
-      .select("id,title,subtitle,url,image_url,is_active,updated_at");
-    if (error || !data) return;
+      .select("id,section,title,subtitle,url,image_url,logo_url,background_image_url,is_active,updated_at");
+    if (error || !data) {
+      // Columns may be missing before migration — retry without new fields.
+      const fallback = await sb
+        .from("site_items")
+        .select("id,section,title,subtitle,url,image_url,is_active,updated_at");
+      if (fallback.error || !fallback.data) return;
+      document.querySelectorAll("[data-slot]").forEach((el) => {
+        el.hidden = true;
+        el.setAttribute("aria-hidden", "true");
+      });
+      fallback.data.forEach(applyItem);
+      return;
+    }
 
     document.querySelectorAll("[data-slot]").forEach((el) => {
       el.hidden = true;

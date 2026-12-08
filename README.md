@@ -31,6 +31,7 @@ Turkish management panel at `/admin`: category sections, image preview, resize/c
 1. In Supabase SQL Editor, run `supabase/schema.sql` (already applied for the live project).
 2. Sign in with the existing administrator Auth user.
 3. Publishable config lives in `js/env.js` (URL + anon/publishable key only — never the service-role key).
+4. Run `supabase/migration_logo_background.sql` once for dedicated `logo_url` / `background_image_url` columns (optional; packed `image_url` works until then).
 
 Public site design is unchanged; `js/content.js` overlays `data-slot` content from Supabase (with cache-busting). Inactive items stay hidden.
 
