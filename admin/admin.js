@@ -3,7 +3,7 @@
 
   const SECTIONS = [
     { id: "banner", title: "Bannerlar", blurb: "Üst kaydırmalı görseller" },
-    { id: "community", title: "Topluluk şeritleri", blurb: "Metin duyuru barları" },
+    { id: "community", title: "Topluluk şeritleri", blurb: "Duyuru barları + görsel" },
     { id: "featured", title: "Öne çıkanlar", blurb: "Exclusive ve vitrin satırları" },
     { id: "cells", title: "Topluluk hücreleri", blurb: "Küçük logo kartları" },
     { id: "top", title: "Top sponsorlar", blurb: "Geniş yatay kartlar" },
@@ -12,45 +12,46 @@
     { id: "sponsor", title: "Sponsor alanları", blurb: "Alt sponsor grid" },
   ];
 
-  // Only slots that have [data-slot-img] on the public page accept images.
+  // Every editable placement supports image upload/replace/remove.
   const SLOT_META = {
-    banner_1: { image: true, size: "1600×640", tip: "Geniş carousel banner" },
-    banner_2: { image: true, size: "1600×640", tip: "Geniş carousel banner" },
-    banner_3: { image: true, size: "1600×640", tip: "Geniş carousel banner" },
-    community_1: { image: false, size: null, tip: "Metin şeridi — sitede görsel yok" },
-    community_2: { image: false, size: null, tip: "Metin şeridi — sitede görsel yok" },
-    feat_1: { image: true, size: "480×160", tip: "Exclusive logo" },
-    feat_2: { image: false, size: null, tip: "Açık vitrin — sitede görsel alanı yok" },
-    feat_3: { image: false, size: null, tip: "Açık vitrin — sitede görsel alanı yok" },
-    cell_1: { image: true, size: "400×200", tip: "Hücre görseli" },
-    cell_2: { image: true, size: "400×200", tip: "Hücre görseli" },
-    cell_3: { image: true, size: "400×200", tip: "Hücre görseli" },
-    cell_4: { image: true, size: "400×200", tip: "Hücre görseli" },
-    top_1: { image: true, size: "720×900", tip: "Yatay kart sanatı" },
-    top_2: { image: true, size: "720×900", tip: "Yatay kart sanatı" },
-    ana_1: { image: true, size: "720×900", tip: "Ana kart sanatı" },
-    ana_2: { image: true, size: "720×900", tip: "Ana kart sanatı" },
-    ana_3: { image: true, size: "720×900", tip: "Ana kart sanatı" },
-    gold_1: { image: true, size: "400×160", tip: "Gold logo" },
-    gold_2: { image: true, size: "400×160", tip: "Gold logo" },
-    gold_3: { image: true, size: "400×160", tip: "Gold logo" },
-    gold_4: { image: true, size: "400×160", tip: "Gold logo" },
-    gold_5: { image: true, size: "400×160", tip: "Gold logo" },
-    gold_6: { image: true, size: "400×160", tip: "Gold logo" },
-    sponsor_1: { image: true, size: "400×160", tip: "Sponsor logo" },
-    sponsor_2: { image: true, size: "400×160", tip: "Sponsor logo" },
-    sponsor_3: { image: true, size: "400×160", tip: "Sponsor logo" },
-    sponsor_4: { image: true, size: "400×160", tip: "Sponsor logo" },
-    sponsor_5: { image: true, size: "400×160", tip: "Sponsor logo" },
-    sponsor_6: { image: true, size: "400×160", tip: "Sponsor logo" },
-    sponsor_7: { image: true, size: "400×160", tip: "Sponsor logo" },
-    sponsor_8: { image: true, size: "400×160", tip: "Sponsor logo" },
-    sponsor_9: { image: true, size: "400×160", tip: "Sponsor logo" },
-    sponsor_10: { image: true, size: "400×160", tip: "Sponsor logo" },
+    banner_1: { size: "1600×640", tip: "Carousel banner · object-fit: cover" },
+    banner_2: { size: "1600×640", tip: "Carousel banner · object-fit: cover" },
+    banner_3: { size: "1600×640", tip: "Carousel banner · object-fit: cover" },
+    community_1: { size: "240×240", tip: "Topluluk şeridi ikon/görsel · cover" },
+    community_2: { size: "240×240", tip: "Topluluk şeridi ikon/görsel · cover" },
+    feat_1: { size: "480×160", tip: "Exclusive logo · contain" },
+    feat_2: { size: "480×160", tip: "Açık vitrin logo · contain" },
+    feat_3: { size: "480×160", tip: "Açık vitrin logo · contain" },
+    cell_1: { size: "400×200", tip: "Hücre görseli · cover" },
+    cell_2: { size: "400×200", tip: "Hücre görseli · cover" },
+    cell_3: { size: "400×200", tip: "Hücre görseli · cover" },
+    cell_4: { size: "400×200", tip: "Hücre görseli · cover" },
+    top_1: { size: "720×900", tip: "Yatay kart sanatı · cover" },
+    top_2: { size: "720×900", tip: "Yatay kart sanatı · cover" },
+    ana_1: { size: "720×900", tip: "Ana kart sanatı · cover" },
+    ana_2: { size: "720×900", tip: "Ana kart sanatı · cover" },
+    ana_3: { size: "720×900", tip: "Ana kart sanatı · cover" },
+    gold_1: { size: "400×160", tip: "Gold logo · cover" },
+    gold_2: { size: "400×160", tip: "Gold logo · cover" },
+    gold_3: { size: "400×160", tip: "Gold logo · cover" },
+    gold_4: { size: "400×160", tip: "Gold logo · cover" },
+    gold_5: { size: "400×160", tip: "Gold logo · cover" },
+    gold_6: { size: "400×160", tip: "Gold logo · cover" },
+    sponsor_1: { size: "400×160", tip: "Sponsor logo · cover" },
+    sponsor_2: { size: "400×160", tip: "Sponsor logo · cover" },
+    sponsor_3: { size: "400×160", tip: "Sponsor logo · cover" },
+    sponsor_4: { size: "400×160", tip: "Sponsor logo · cover" },
+    sponsor_5: { size: "400×160", tip: "Sponsor logo · cover" },
+    sponsor_6: { size: "400×160", tip: "Sponsor logo · cover" },
+    sponsor_7: { size: "400×160", tip: "Sponsor logo · cover" },
+    sponsor_8: { size: "400×160", tip: "Sponsor logo · cover" },
+    sponsor_9: { size: "400×160", tip: "Sponsor logo · cover" },
+    sponsor_10: { size: "400×160", tip: "Sponsor logo · cover" },
   };
 
   const MAX_EDGE = {
     banner: 1920,
+    community: 800,
     featured: 1200,
     cells: 900,
     top: 1400,
@@ -73,11 +74,12 @@
   let client = null;
   let items = [];
   let pendingFiles = {};
+  let pendingRemove = {};
   let objectUrls = {};
   let activeSection = "banner";
   let toastTimer = 0;
 
-  const metaFor = (id) => SLOT_META[id] || { image: true, size: "1200×800", tip: "" };
+  const metaFor = (id) => SLOT_META[id] || { size: "1200×800", tip: "Genel içerik görseli" };
 
   const toast = (msg, kind = "") => {
     toastEl.hidden = !msg;
@@ -158,7 +160,6 @@
     if (!okType) throw new Error("Yalnızca JPG, PNG, WEBP veya GIF yükleyin.");
     if (file.size > 12 * 1024 * 1024) throw new Error("Dosya çok büyük (en fazla ~12 MB ham).");
 
-    // Keep animated GIF as-is (canvas would flatten frames).
     if (/^image\/gif$/i.test(file.type)) {
       if (file.size > 5 * 1024 * 1024) throw new Error("GIF en fazla 5 MB olabilir.");
       return file;
@@ -183,7 +184,6 @@
       outType = "image/jpeg";
       blob = await canvasToBlob(canvas, outType, 0.85);
     }
-    // Re-encode smaller if still heavy.
     if (blob && blob.size > 5 * 1024 * 1024) {
       outType = "image/jpeg";
       quality = 0.72;
@@ -210,8 +210,7 @@
         activeSection = sec.id;
         renderNav();
         renderList();
-        const anchor = document.getElementById(`sec-${sec.id}`);
-        anchor?.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById(`sec-${sec.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
       catNav.appendChild(btn);
     });
@@ -222,6 +221,21 @@
     item.title = card.querySelector('[data-field="title"]').value.trim();
     item.subtitle = card.querySelector('[data-field="subtitle"]').value.trim();
     item.is_active = card.querySelector('[data-field="is_active"]').checked;
+  };
+
+  const previewHtmlFor = (item, meta) => {
+    const previewSrc = objectUrls[item.id] || (!pendingRemove[item.id] && item.image_url) || "";
+    return `<div class="preview">
+      <div class="preview-frame">
+        ${
+          previewSrc
+            ? `<img src="${escapeAttr(previewSrc)}" alt="">`
+            : `<div class="empty">Görsel yok<br>Önerilen: ${escapeHtml(meta.size || "")}</div>`
+        }
+      </div>
+      <p class="dims">Önerilen ölçü: <strong>${escapeHtml(meta.size || "—")}</strong></p>
+      <p class="hint">${escapeHtml(meta.tip || "")}</p>
+    </div>`;
   };
 
   const renderList = () => {
@@ -238,26 +252,12 @@
       group.forEach((item) => {
         const meta = metaFor(item.id);
         const card = document.createElement("article");
-        card.className = "card" + (meta.image ? "" : " text-only");
+        card.className = "card";
         card.dataset.id = item.id;
-
-        const previewSrc = objectUrls[item.id] || item.image_url || "";
-        const previewHtml = meta.image
-          ? `<div class="preview">
-              <div class="preview-frame">
-                ${
-                  previewSrc
-                    ? `<img src="${escapeAttr(previewSrc)}" alt="">`
-                    : `<div class="empty">Görsel yok<br>Önerilen: ${escapeHtml(meta.size || "")}</div>`
-                }
-              </div>
-              <p class="dims">Önerilen ölçü: <strong>${escapeHtml(meta.size || "—")}</strong></p>
-              <p class="hint">${escapeHtml(meta.tip || "")}</p>
-            </div>`
-          : `<div class="preview"><p class="hint">${escapeHtml(meta.tip || "Bu alanda görsel kullanılmıyor.")}</p></div>`;
+        const hasImage = Boolean(objectUrls[item.id] || (!pendingRemove[item.id] && item.image_url));
 
         card.innerHTML = `
-          ${previewHtml}
+          ${previewHtmlFor(item, meta)}
           <div class="meta">
             <div class="title-row">
               <h3>${escapeHtml(item.label)}</h3>
@@ -273,13 +273,9 @@
               <label>Açıklama
                 <textarea data-field="subtitle" rows="2">${escapeHtml(item.subtitle || "")}</textarea>
               </label>
-              ${
-                meta.image
-                  ? `<label>Görsel yükle (PNG, JPG, WEBP, GIF)
-                      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-file>
-                    </label>`
-                  : ""
-              }
+              <label>Görsel yükle / değiştir (PNG, JPG, WEBP, GIF)
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-file>
+              </label>
               <label class="toggle">
                 <input type="checkbox" data-field="is_active" ${item.is_active ? "checked" : ""}>
                 Sitede göster (aktif)
@@ -288,12 +284,15 @@
             <div class="card-actions">
               <button type="button" class="btn" data-save>Bu öğeyi kaydet</button>
               <button type="button" class="btn soft" data-reset-file ${pendingFiles[item.id] ? "" : "hidden"}>Yüklemeyi iptal</button>
+              <button type="button" class="btn ghost" data-remove-image ${hasImage ? "" : "hidden"}>Görseli kaldır</button>
             </div>
             <p class="hint" data-row-status></p>
           </div>
         `;
 
         const fileInput = card.querySelector("[data-file]");
+        const frame = () => card.querySelector(".preview-frame");
+
         fileInput?.addEventListener("change", async () => {
           const file = fileInput.files?.[0];
           const status = card.querySelector("[data-row-status]");
@@ -303,14 +302,12 @@
             const prepared = await prepareImageFile(file, item.section);
             revokePreview(item.id);
             pendingFiles[item.id] = prepared;
+            delete pendingRemove[item.id];
             objectUrls[item.id] = URL.createObjectURL(prepared);
-            const frame = card.querySelector(".preview-frame");
-            if (frame) {
-              frame.innerHTML = `<img src="${escapeAttr(objectUrls[item.id])}" alt="">`;
-            }
+            frame().innerHTML = `<img src="${escapeAttr(objectUrls[item.id])}" alt="">`;
             card.querySelector("[data-reset-file]").hidden = false;
-            const kb = Math.round(prepared.size / 1024);
-            status.textContent = `Önizleme hazır · ${kb} KB (kaydedince yüklenecek)`;
+            card.querySelector("[data-remove-image]").hidden = false;
+            status.textContent = `Önizleme hazır · ${Math.round(prepared.size / 1024)} KB`;
             toast("Görsel önizlendi. Kaydetmeyi unutmayın.", "ok");
           } catch (err) {
             fileInput.value = "";
@@ -322,15 +319,26 @@
         card.querySelector("[data-reset-file]")?.addEventListener("click", () => {
           revokePreview(item.id);
           delete pendingFiles[item.id];
-          fileInput && (fileInput.value = "");
+          fileInput.value = "";
           card.querySelector("[data-reset-file]").hidden = true;
-          const frame = card.querySelector(".preview-frame");
-          if (frame) {
-            frame.innerHTML = item.image_url
-              ? `<img src="${escapeAttr(item.image_url)}" alt="">`
-              : `<div class="empty">Görsel yok<br>Önerilen: ${escapeHtml(meta.size || "")}</div>`;
-          }
+          const src = !pendingRemove[item.id] && item.image_url;
+          frame().innerHTML = src
+            ? `<img src="${escapeAttr(src)}" alt="">`
+            : `<div class="empty">Görsel yok<br>Önerilen: ${escapeHtml(meta.size || "")}</div>`;
+          card.querySelector("[data-remove-image]").hidden = !src;
           card.querySelector("[data-row-status]").textContent = "Yükleme iptal edildi.";
+        });
+
+        card.querySelector("[data-remove-image]")?.addEventListener("click", () => {
+          revokePreview(item.id);
+          delete pendingFiles[item.id];
+          pendingRemove[item.id] = true;
+          if (fileInput) fileInput.value = "";
+          card.querySelector("[data-reset-file]").hidden = true;
+          frame().innerHTML = `<div class="empty">Görsel kaldırılacak<br>Önerilen: ${escapeHtml(meta.size || "")}</div>`;
+          card.querySelector("[data-remove-image]").hidden = true;
+          card.querySelector("[data-row-status]").textContent = "Görsel kaldırıldı — kaydedince siteden düşer.";
+          toast("Görsel kaldırma bekliyor. Kaydedin.", "warn");
         });
 
         card.querySelector("[data-field=is_active]")?.addEventListener("change", (e) => {
@@ -360,7 +368,6 @@
     });
     if (error) throw error;
     const { data } = sb.storage.from("media").getPublicUrl(path);
-    // Cache-busting query for immediate public refresh
     return `${data.publicUrl}?v=${Date.now()}`;
   };
 
@@ -385,10 +392,13 @@
         item.image_url = publicUrl;
         revokePreview(id);
         delete pendingFiles[id];
-        const reset = card.querySelector("[data-reset-file]");
-        if (reset) reset.hidden = true;
+        delete pendingRemove[id];
+        card.querySelector("[data-reset-file]").hidden = true;
         const fileInput = card.querySelector("[data-file]");
         if (fileInput) fileInput.value = "";
+      } else if (pendingRemove[id]) {
+        item.image_url = null;
+        delete pendingRemove[id];
       }
 
       const payload = {
@@ -407,7 +417,6 @@
       const { error } = await sb.from("site_items").upsert(payload, { onConflict: "id" });
       if (error) throw error;
 
-      // Confirm persistence
       const { data: check, error: checkErr } = await sb
         .from("site_items")
         .select("id,image_url,url,is_active,updated_at")
@@ -420,11 +429,13 @@
       item.updated_at = check.updated_at;
 
       const frame = card.querySelector(".preview-frame");
-      if (frame && metaFor(id).image) {
+      const meta = metaFor(id);
+      if (frame) {
         frame.innerHTML = item.image_url
           ? `<img src="${escapeAttr(item.image_url)}" alt="">`
-          : `<div class="empty">Görsel yok</div>`;
+          : `<div class="empty">Görsel yok<br>Önerilen: ${escapeHtml(meta.size || "")}</div>`;
       }
+      card.querySelector("[data-remove-image]").hidden = !item.image_url;
       status.textContent = "Kaydedildi ve doğrulandı.";
       toast(`“${item.label}” kaydedildi.`, "ok");
     } catch (err) {
@@ -441,13 +452,14 @@
     if (error) throw error;
     Object.keys(objectUrls).forEach(revokePreview);
     pendingFiles = {};
+    pendingRemove = {};
     items = data || [];
     if (!SECTIONS.some((s) => s.id === activeSection && items.some((i) => i.section === s.id))) {
       activeSection = SECTIONS.find((s) => items.some((i) => i.section === s.id))?.id || "banner";
     }
     renderNav();
     renderList();
-    toast(`${items.length} içerik yüklendi.`, "ok");
+    toast(`${items.length} içerik yüklendi · hepsi görsel destekli.`, "ok");
   };
 
   const markMissingConfig = () => {

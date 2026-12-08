@@ -800,10 +800,20 @@ body.entered .pl{opacity:1;transform:none}
 }
 .comm-bar:hover{border-color:rgba(232,180,160,.4);transform:translateY(-1px)}
 .comm-bar em{font-style:normal;color:var(--rg-2)}
+.comm-bar__media{
+  flex:none;width:clamp(52px,8vw,72px);height:clamp(52px,8vw,72px);
+  border-radius:12px;overflow:hidden;border:1px solid rgba(232,180,160,.28);
+  box-shadow:0 8px 18px rgba(0,0,0,.28);
+}
+.comm-bar__media img{
+  width:100%;height:100%;object-fit:cover;object-position:center;display:block;
+}
+.comm-bar.has-slot-img{justify-content:flex-start;text-align:left;padding-left:20px;gap:14px}
+.comm-bar.has-slot-img .comm-bar__pulse{display:none}
 .comm-bar__cta{
   flex:none;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
   padding:8px 12px;border-radius:999px;border:1px solid rgba(232,180,160,.4);
-  color:var(--rg-2);background:rgba(232,180,160,.08);
+  color:var(--rg-2);background:rgba(232,180,160,.08);margin-left:auto;
 }
 .comm-bar__pulse{
   position:absolute;left:18px;width:9px;height:9px;border-radius:50%;
@@ -851,14 +861,21 @@ body.entered .pl{opacity:1;transform:none}
   padding:34px clamp(16px,3vw,40px) 20px;
 }
 .feat__logo{
-  flex:none;width:min(180px,28vw);height:48px;display:grid;place-items:center;
+  flex:none;width:min(180px,28vw);min-height:48px;display:grid;place-items:center;
   border-right:1px solid rgba(255,255,255,.12);padding-right:clamp(12px,2vw,28px);
 }
-.feat__logo img{max-width:100%;max-height:44px;object-fit:contain}
+.feat__logo img{
+  max-width:100%;max-height:56px;width:100%;height:56px;object-fit:contain;object-position:center;display:block;
+}
+.feat__logo img[hidden]{display:none !important}
 .feat__logo--ph{
+  display:grid;place-items:center;width:100%;
   font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#c9a8b4;
   border:1px dashed rgba(232,180,160,.35);border-radius:10px;height:52px;padding:0 12px;
 }
+.feat.has-slot-img .feat__logo--ph{display:none}
+.feat.has-slot-img .feat__logo img{display:block}
+.feat.has-slot-img .feat__logo img[hidden]{display:none !important}
 .feat__copy{flex:1;min-width:0}
 .feat__copy h4{
   margin:0 0 6px;font-family:Manrope,system-ui,sans-serif;font-size:clamp(14px,1.5vw,16px);
@@ -1038,6 +1055,9 @@ body.entered .pl{opacity:1;transform:none}
   .feat__btn{width:100%}
   .feat__grid{grid-template-columns:1fr 1fr;padding-top:40px}
   .comm-bar{flex-direction:column;gap:10px;min-height:0;padding:16px}
+  .comm-bar.has-slot-img{align-items:stretch}
+  .comm-bar__media{width:100%;height:120px;border-radius:14px}
+  .comm-bar__cta{margin-left:0;align-self:center}
   .comm-bar__pulse{display:none}
   .hcard__body{max-width:100%;padding:18px 16px 18px;padding-right:42%}
   .hcard__art{width:46%;opacity:.9}

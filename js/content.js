@@ -25,13 +25,69 @@
   };
 
   const withCacheBust = (src, updatedAt) => {
-    const safe = safeHttpUrl(src) || String(src || "").trim();
-    if (!safe) return "";
-    // Relative asset paths stay as-is; remote URLs get a bust token.
+    const raw = String(src || "").trim();
+    if (!raw) return "";
+    const absolute = safeHttpUrl(raw);
+    const safe = absolute || raw;
+    if (!/^https?:\/\//i.test(safe) && !safe.startsWith("/") && !safe.startsWith("assets/")) {
+      // Reject javascript:/data: and other schemes on unresolved values
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(safe)) return "";
+    }
     if (!/^https?:\/\//i.test(safe)) return safe;
     const token = updatedAt ? String(Date.parse(updatedAt) || updatedAt) : String(Date.now());
     const join = safe.includes("?") ? "&" : "?";
     return `${safe}${join}v=${encodeURIComponent(token)}`;
+  };
+
+  const setSlotImage = (el, imageUrl, updatedAt) => {
+    const imgs = [];
+    if (el.tagName === "IMG" && el.hasAttribute("data-slot-img")) imgs.push(el);
+    el.querySelectorAll("[data-slot-img]").forEach((img) => imgs.push(img));
+
+    const media = el.querySelectorAll("[data-slot-media]");
+    const placeholders = el.querySelectorAll("[data-slot-img-ph]");
+
+    if (imageUrl) {
+      const src = withCacheBust(imageUrl, updatedAt);
+      if (!src) return;
+      el.classList.add("has-slot-img");
+      media.forEach((m) => {
+        m.hidden = false;
+      });
+      placeholders.forEach((ph) => {
+        ph.hidden = true;
+      });
+      imgs.forEach((img) => {
+        img.hidden = false;
+        img.removeAttribute("hidden");
+        img.src = src;
+        img.removeAttribute("srcset");
+        img.style.objectFit = img.style.objectFit || "";
+      });
+      return;
+    }
+
+    // No custom image: restore defaults / hide optional media
+    el.classList.remove("has-slot-img");
+    media.forEach((m) => {
+      m.hidden = true;
+    });
+    placeholders.forEach((ph) => {
+      ph.hidden = false;
+      ph.removeAttribute("hidden");
+    });
+    imgs.forEach((img) => {
+      const fallback = img.getAttribute("data-default-src");
+      if (fallback) {
+        img.hidden = false;
+        img.removeAttribute("hidden");
+        img.src = fallback;
+        return;
+      }
+      // Optional placements (community / open feature logos): clear and hide
+      img.removeAttribute("src");
+      img.hidden = true;
+    });
   };
 
   const applyItem = (item) => {
@@ -55,17 +111,7 @@
         });
       }
 
-      if (item.image_url) {
-        const src = withCacheBust(item.image_url, item.updated_at);
-        if (el.tagName === "IMG") {
-          el.src = src;
-          el.removeAttribute("srcset");
-        }
-        el.querySelectorAll("[data-slot-img]").forEach((img) => {
-          img.src = src;
-          img.removeAttribute("srcset");
-        });
-      }
+      setSlotImage(el, item.image_url, item.updated_at);
 
       if (item.title != null && String(item.title).length) {
         el.querySelectorAll("[data-slot-title]").forEach((n) => {
@@ -86,8 +132,6 @@
       .select("id,title,subtitle,url,image_url,is_active,updated_at");
     if (error || !data) return;
 
-    // Hide managed slots first, then reveal active rows from Supabase so
-    // inactive placements stay off and hardcoded fallbacks do not linger.
     document.querySelectorAll("[data-slot]").forEach((el) => {
       el.hidden = true;
       el.setAttribute("aria-hidden", "true");
