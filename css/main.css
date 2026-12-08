@@ -362,7 +362,9 @@ h3.t i{font-style:italic;color:var(--dusty-2)}
   position:relative;
   transition:transform .7s var(--ease);
 }
+.sl > a[data-slot-url]{position:absolute;inset:0;display:block;z-index:1}
 .sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sl > a[data-slot-url] img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sl.ph::before{
   content:"";position:absolute;inset:clamp(10px,1.4vw,18px);z-index:1;
   border:1.5px dashed rgba(232,180,160,.55);border-radius:14px;pointer-events:none;

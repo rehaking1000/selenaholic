@@ -68,8 +68,11 @@ function safeJoin(root, reqPath) {
   return full;
 }
 
-// Local preview: materialize publishable config into static env.js when set.
-writeEnvFile();
+// Local preview: rewrite js/env.js only when SUPABASE_* are present.
+{
+  const cfg = publicConfig();
+  if (cfg.supabaseUrl && cfg.supabaseAnonKey) writeEnvFile();
+}
 
 const server = http.createServer((req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -81,7 +84,7 @@ const server = http.createServer((req, res) => {
 
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
-  // Prefer dynamic env when secrets are present locally; still a static file for Pages.
+  // Prefer process env when set; otherwise serve committed static env.js.
   if (url.pathname === "/js/env.js") {
     const cfg = publicConfig();
     if (cfg.supabaseUrl && cfg.supabaseAnonKey) {

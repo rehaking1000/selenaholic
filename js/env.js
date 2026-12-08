@@ -1,7 +1,6 @@
 /* Static publishable Supabase config (URL + anon/publishable key only).
-   Filled by `npm run build` when SUPABASE_* are set; safe to commit the
-   publishable anon key for GitHub Pages. Never put the service-role key here. */
-window.__SELENA_ENV__ = window.__SELENA_ENV__ || {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+   Safe for GitHub Pages. Never put the service-role key here. */
+window.__SELENA_ENV__ = {
+  supabaseUrl: "https://bryttkauxlocdiefwrgz.supabase.co",
+  supabaseAnonKey: "sb_publishable_2A6nk4kN9ePnzWPLZ9LEyg_dH8_yAZd"
 };

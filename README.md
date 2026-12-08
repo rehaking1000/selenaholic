@@ -26,14 +26,13 @@ Without Node, any static server still works for the public page; `/js/env.js` st
 
 ## Admin (Supabase)
 
-Lightweight Turkish admin: login, image upload, URL, active/inactive, save.
+Turkish management panel at `/admin`: category sections, image preview, resize/compress on upload, per-item save, active/inactive.
 
-1. In Supabase SQL Editor, run `supabase/schema.sql`.
-2. Create an Auth user (email/password).
-3. Add them as admin: `insert into public.admins (user_id) values ('YOUR-USER-UUID');`
-4. Set app secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY` (anon key only — RLS enforces admin writes).
+1. In Supabase SQL Editor, run `supabase/schema.sql` (already applied for the live project).
+2. Sign in with the existing administrator Auth user.
+3. Publishable config lives in `js/env.js` (URL + anon/publishable key only — never the service-role key).
 
-Public site design is unchanged; content overlays via `data-slot` when Supabase is configured. Without secrets, hardcoded assets remain.
+Public site design is unchanged; `js/content.js` overlays `data-slot` content from Supabase (with cache-busting). Inactive items stay hidden.
 
 ## Structure
 

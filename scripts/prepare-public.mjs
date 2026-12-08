@@ -5,12 +5,6 @@ import { fileURLToPath } from "node:url";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const out = path.join(root, "public");
 
-// Publishable client config only — never service-role / secret keys.
-const cfg = {
-  supabaseUrl: process.env.SUPABASE_URL || "",
-  supabaseAnonKey: process.env.SUPABASE_ANON_KEY || "",
-};
-
 function envSource(config) {
   return (
     "/* Static publishable Supabase config (URL + anon/publishable key only). */\n" +
@@ -31,6 +25,11 @@ function copyRecursive(src, dest) {
   fs.copyFileSync(src, dest);
 }
 
+const fromEnv = {
+  supabaseUrl: process.env.SUPABASE_URL || "",
+  supabaseAnonKey: process.env.SUPABASE_ANON_KEY || "",
+};
+
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
@@ -41,17 +40,12 @@ for (const name of entries) {
   copyRecursive(src, path.join(out, name));
 }
 
-const envJs = envSource(cfg);
-fs.writeFileSync(path.join(out, "js", "env.js"), envJs, "utf8");
-
-// Keep repo-root env.js in sync when secrets are present (GitHub Pages / static hosts).
-if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
-  fs.writeFileSync(path.join(root, "js", "env.js"), envJs, "utf8");
+// Prefer host secrets at build time; otherwise keep committed publishable js/env.js.
+if (fromEnv.supabaseUrl && fromEnv.supabaseAnonKey) {
+  const body = envSource(fromEnv);
+  fs.writeFileSync(path.join(out, "js", "env.js"), body, "utf8");
+  fs.writeFileSync(path.join(root, "js", "env.js"), body, "utf8");
+  console.log("Built public/ with Supabase URL + publishable anon key from env.");
+} else {
+  console.log("Built public/; kept committed js/env.js (SUPABASE_* unset).");
 }
-
-const ok = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey);
-console.log(
-  ok
-    ? "Built public/ with Supabase URL + publishable anon key."
-    : "Built public/ with empty Supabase config (SUPABASE_* unset)."
-);
