@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Selena Canlı Yayın Paneli</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg"></div>
+  <main class="shell">
+    <header class="top">
+      <div>
+        <p class="brand">SELENA LIVE</p>
+        <h1>Canlı Yayın Kontrol Paneli</h1>
+        <p class="sub">MTProto RTMP · OBS / FFmpeg · Yerel ve güvenli</p>
+      </div>
+      <div class="status-pill" id="statusPill">idle</div>
+    </header>
+
+    <section class="grid">
+      <article class="block">
+        <h2>Yayın</h2>
+        <p class="hint">Butonlar gerçek yayın başlatır/durdurur; yalnızca talimat göstermez.</p>
+        <div class="row">
+          <label>Motor
+            <select id="engine">
+              <option value="obs">OBS (ekran/pencere yakalama)</option>
+              <option value="ffmpeg">FFmpeg (doğrudan RTMP)</option>
+            </select>
+          </label>
+          <label>Başlık
+            <input id="title" type="text" placeholder="Selena Canlı Yayın" />
+          </label>
+        </div>
+        <div class="actions">
+          <button id="btnStart" class="primary" type="button">Yayını Başlat</button>
+          <button id="btnStop" class="danger" type="button">Yayını Durdur</button>
+        </div>
+        <p id="viewLink" class="link"></p>
+        <pre id="snap" class="snap"></pre>
+      </article>
+
+      <article class="block">
+        <h2>Yakalama</h2>
+        <div class="row">
+          <label>Mod
+            <select id="captureMode">
+              <option value="monitor">Ekran (monitor)</option>
+              <option value="window">Pencere</option>
+              <option value="url">FFmpeg URL / dosya</option>
+            </select>
+          </label>
+          <label>Monitör index
+            <input id="monitorIndex" type="number" min="0" value="0" />
+          </label>
+        </div>
+        <label>Pencere başlığı
+          <input id="windowTitle" type="text" placeholder="Chrome - ..." />
+        </label>
+        <label>Doğrudan girdi URL
+          <input id="directUrl" type="text" placeholder="https://... veya dosya yolu" />
+        </label>
+        <button id="btnSaveCapture" type="button">Yakalama Ayarını Kaydet</button>
+      </article>
+
+      <article class="block">
+        <h2>Güvenli kimlik bilgileri</h2>
+        <p class="hint">AES-GCM ile <code>data/credentials.enc</code> içine yazılır. PANEL_SECRET gerekir.</p>
+        <div class="row">
+          <label>API ID
+            <input id="apiId" type="text" autocomplete="off" />
+          </label>
+          <label>API Hash
+            <input id="apiHash" type="password" autocomplete="off" />
+          </label>
+        </div>
+        <label>Bot Token
+          <input id="botToken" type="password" autocomplete="off" />
+        </label>
+        <label>Peer (@kanal veya -100…)
+          <input id="peer" type="text" />
+        </label>
+        <label>String Session (varsa)
+          <textarea id="session" rows="3" placeholder="npm run auth ile de üretilebilir"></textarea>
+        </label>
+        <label>İzinli kullanıcı id (virgülle)
+          <input id="allowed" type="text" />
+        </label>
+        <button id="btnSaveCreds" class="primary" type="button">Kimlik Bilgilerini Kaydet</button>
+        <pre id="credStatus" class="snap"></pre>
+      </article>
+
+      <article class="block">
+        <h2>MTProto oturum (panel üzerinden)</h2>
+        <p class="hint">Kod iste → gelen kodu gir → oturum şifreli kaydedilir.</p>
+        <label>Telefon
+          <input id="phone" type="text" placeholder="+90..." />
+        </label>
+        <div class="actions">
+          <button id="btnSendCode" type="button">Kod Gönder</button>
+        </div>
+        <label>Kod
+          <input id="phoneCode" type="text" />
+        </label>
+        <label>2FA (varsa)
+          <input id="password2fa" type="password" />
+        </label>
+        <button id="btnConfirmLogin" class="primary" type="button">Oturumu Tamamla</button>
+        <pre id="loginLog" class="snap"></pre>
+      </article>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
