@@ -43,8 +43,10 @@ admin/              # admin panel
 css/main.css
 js/main.js          # entrance, music, carousel
 js/content.js       # optional Supabase content overlay
-js/env.js           # injected by server.mjs from secrets
-server.mjs          # static host + env injection
+js/env.js           # filled at build/start from SUPABASE_* (publishable only)
+js/supabase-config.js # loads /api/public-config then falls back to env.js
+api/public-config.js  # returns project URL + anon key from host env
+server.mjs          # local/static host + env injection
 supabase/schema.sql # tables, RLS, storage, seed
 assets/
 CNAME
@@ -55,3 +57,4 @@ CNAME
 - Music starts only after **Sesle gir**.
 - `prefers-reduced-motion` is respected.
 - Public visitors have no login; only `/admin` uses Supabase Auth.
+- Never put the Supabase service-role key in the frontend or in app secrets for this site.

@@ -7,11 +7,9 @@
   const loginError = $("#login-error");
   const configHint = $("#config-hint");
 
-  const env = window.__SELENA_ENV__ || {};
-  const url = (env.supabaseUrl || "").trim();
-  const key = (env.supabaseAnonKey || "").trim();
-  const configured = Boolean(url && key && window.supabase);
-
+  let supabaseUrl = "";
+  let supabaseAnonKey = "";
+  let configured = false;
   let client = null;
   let items = [];
   let pendingFiles = {};
@@ -32,8 +30,8 @@
   };
 
   const ensureClient = () => {
-    if (!configured) return null;
-    if (!client) client = window.supabase.createClient(url, key);
+    if (!configured || !window.supabase) return null;
+    if (!client) client = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
     return client;
   };
 
@@ -202,13 +200,26 @@
     }
   };
 
+  const markMissingConfig = () => {
+    showLogin();
+    configHint.hidden = false;
+    loginError.hidden = false;
+    loginError.textContent = "Supabase yapılandırması eksik.";
+    $("#login-form").querySelectorAll("input,button").forEach((el) => (el.disabled = true));
+  };
+
   const boot = async () => {
+    const cfg =
+      typeof window.selenaLoadSupabaseConfig === "function"
+        ? await window.selenaLoadSupabaseConfig()
+        : window.__SELENA_ENV__ || {};
+
+    supabaseUrl = String(cfg.supabaseUrl || "").trim();
+    supabaseAnonKey = String(cfg.supabaseAnonKey || "").trim();
+    configured = Boolean(supabaseUrl && supabaseAnonKey && window.supabase);
+
     if (!configured) {
-      showLogin();
-      configHint.hidden = false;
-      loginError.hidden = false;
-      loginError.textContent = "Supabase yapılandırması eksik.";
-      $("#login-form").querySelectorAll("input,button").forEach((el) => (el.disabled = true));
+      markMissingConfig();
       return;
     }
 

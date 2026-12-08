@@ -1,7 +1,11 @@
-(() => {
-  const env = window.__SELENA_ENV__ || {};
-  const url = (env.supabaseUrl || "").trim();
-  const key = (env.supabaseAnonKey || "").trim();
+(async () => {
+  const cfg =
+    typeof window.selenaLoadSupabaseConfig === "function"
+      ? await window.selenaLoadSupabaseConfig()
+      : window.__SELENA_ENV__ || {};
+
+  const url = String(cfg.supabaseUrl || "").trim();
+  const key = String(cfg.supabaseAnonKey || "").trim();
   if (!url || !key || !window.supabase) return;
 
   const sb = window.supabase.createClient(url, key);
