@@ -49,6 +49,9 @@
   };
 
   const MAX_EDGE = { logo: 900, bg: 1920 };
+  const MAX_BYTES = { logo: 8 * 1024 * 1024, bg: 12 * 1024 * 1024, gif: 5 * 1024 * 1024 };
+  const MIN_EDGE = { logo: 32, bg: 64 };
+  const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
   const loginView = $("#login-view");
   const adminView = $("#admin-view");
@@ -63,9 +66,9 @@
   let configured = false;
   let client = null;
   let items = [];
-  let pending = {}; // id -> { logo?: File, bg?: File }
-  let pendingRemove = {}; // id -> { logo?: true, bg?: true }
-  let objectUrls = {}; // `${id}:logo` / `${id}:bg`
+  let pending = {};
+  let pendingRemove = {};
+  let objectUrls = {};
   let activeSection = "banner";
   let toastTimer = 0;
   let supportsSplitColumns = true;
@@ -77,7 +80,7 @@
     toastEl.textContent = msg || "";
     toastEl.className = "toast" + (kind ? " " + kind : "");
     clearTimeout(toastTimer);
-    if (msg) toastTimer = setTimeout(() => (toastEl.hidden = true), 4200);
+    if (msg) toastTimer = setTimeout(() => (toastEl.hidden = true), 5200);
   };
 
   const showLogin = () => {
@@ -101,12 +104,12 @@
 
   const requireAdmin = async (sb) => {
     const { data: userData, error: userErr } = await sb.auth.getUser();
-    if (userErr || !userData?.user) throw new Error("Oturum bulunamadı.");
+    if (userErr || !userData?.user) throw new Error("Oturum bulunamadı. Lütfen yeniden giriş yapın.");
     const { data, error } = await sb.from("admins").select("user_id").eq("user_id", userData.user.id).maybeSingle();
     if (error) throw error;
     if (!data) {
       await sb.auth.signOut();
-      throw new Error("Bu hesap yönetici değil.");
+      throw new Error("Bu hesap yönetici değil. Yalnızca admins tablosundaki kullanıcılar kaydedebilir.");
     }
     return userData.user;
   };
@@ -119,6 +122,14 @@
       delete objectUrls[k];
     }
   };
+
+  const escapeHtml = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  const escapeAttr = (s) => escapeHtml(s).replace(/'/g, "&#39;");
 
   const parsePacked = (raw) => {
     const s = String(raw || "").trim();
@@ -163,50 +174,140 @@
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
-        reject(new Error("Görsel okunamadı."));
+        reject(
+          new Error(
+            `Görsel okunamadı. Dosya bozuk olabilir veya desteklenmeyen bir biçimdir (${file.type || "bilinmeyen tip"}).`
+          )
+        );
       };
       img.src = url;
     });
 
-  const canvasToBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  const canvasToBlob = (canvas, type, quality) =>
+    new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 
-  const prepareImageFile = async (file, role) => {
-    const okType = /^image\/(jpeg|png|webp|gif)$/i.test(file.type);
-    if (!okType) throw new Error("Yalnızca JPG, PNG, WEBP veya GIF.");
-    if (role === "logo" && !/^image\/(png|webp|gif)$/i.test(file.type) && !/^image\/jpeg$/i.test(file.type)) {
-      throw new Error("Logo için PNG / WEBP tercih edin (şeffaflık).");
+  const formatBytes = (n) => {
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const prepareImageFile = async (file, role, meta) => {
+    const roleLabel = role === "logo" ? "logo" : "arka plan";
+    const suggested = role === "logo" ? meta.logo : meta.bg;
+
+    if (!file) {
+      throw new Error(`Dosya seçilmedi. ${roleLabel} için bir görsel seçin.`);
     }
-    if (file.size > 12 * 1024 * 1024) throw new Error("Dosya çok büyük.");
-    if (/^image\/gif$/i.test(file.type)) {
-      if (file.size > 5 * 1024 * 1024) throw new Error("GIF en fazla 5 MB.");
+
+    const type = String(file.type || "").toLowerCase();
+    if (!ALLOWED.includes(type)) {
+      throw new Error(
+        `Desteklenmeyen dosya biçimi: “${type || file.name.split(".").pop() || "bilinmiyor"}”. ` +
+          `${roleLabel} için yalnızca JPG, PNG, WEBP veya GIF yükleyin. Önerilen boyut: ${suggested} px.`
+      );
+    }
+
+    const maxBytes = type === "image/gif" ? MAX_BYTES.gif : MAX_BYTES[role] || MAX_BYTES.bg;
+    if (file.size > maxBytes) {
+      throw new Error(
+        `Dosya çok büyük (${formatBytes(file.size)}). ` +
+          `${roleLabel.toUpperCase()} için üst sınır ${formatBytes(maxBytes)}. ` +
+          `Önerilen piksel boyutu: ${suggested}. Lütfen daha küçük bir dosya seçin veya sıkıştırın.`
+      );
+    }
+
+    // Animated GIF: keep as-is (no canvas re-encode) to preserve frames.
+    if (type === "image/gif") {
       return file;
     }
 
-    const img = await loadImage(file);
+    let img;
+    try {
+      img = await loadImage(file);
+    } catch (err) {
+      throw err;
+    }
+
+    const minEdge = MIN_EDGE[role] || 32;
+    if (img.width < minEdge || img.height < minEdge) {
+      throw new Error(
+        `Görsel çok küçük (${img.width}×${img.height} px). ` +
+          `${roleLabel} için en az ${minEdge}×${minEdge} px gerekir. Önerilen: ${suggested} px.`
+      );
+    }
+
     const maxEdge = MAX_EDGE[role] || 1600;
     const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
     const width = Math.max(1, Math.round(img.width * scale));
     const height = Math.max(1, Math.round(img.height * scale));
+    const resized = scale < 1;
+
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d", { alpha: true });
+    // Preserve transparency — never fill with an opaque color before draw.
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
 
-    // Keep alpha for logos (png/webp). Backgrounds can be jpeg/webp.
-    let outType = role === "logo" ? (/^image\/png$/i.test(file.type) ? "image/png" : "image/webp") : "image/webp";
-    if (role === "logo" && /^image\/jpeg$/i.test(file.type)) outType = "image/jpeg";
-    let blob = await canvasToBlob(canvas, outType, role === "logo" ? 0.92 : 0.82);
+    let outType =
+      role === "logo"
+        ? type === "image/png"
+          ? "image/png"
+          : type === "image/jpeg"
+            ? "image/jpeg"
+            : "image/webp"
+        : type === "image/png"
+          ? "image/png"
+          : "image/webp";
+
+    let blob = await canvasToBlob(canvas, outType, role === "logo" ? 0.92 : 0.84);
     if (!blob) blob = await canvasToBlob(canvas, "image/png");
-    if (!blob) throw new Error("Görsel sıkıştırılamadı.");
-    if (blob.size > 5 * 1024 * 1024) {
-      blob = await canvasToBlob(canvas, role === "logo" ? "image/webp" : "image/jpeg", 0.72);
+    if (!blob) {
+      throw new Error(
+        `Görsel işlenemedi (${img.width}×${img.height}). Tarayıcı bu biçimi dönüştüremedi. PNG deneyin.`
+      );
     }
-    if (!blob || blob.size > 5 * 1024 * 1024) throw new Error("Sıkıştırma sonrası dosya 5 MB üzerinde.");
-    const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
+
+    if (blob.size > 5 * 1024 * 1024) {
+      const fallbackType = role === "logo" && type === "image/png" ? "image/webp" : role === "logo" ? "image/webp" : "image/jpeg";
+      const smaller = await canvasToBlob(canvas, fallbackType, 0.72);
+      if (smaller && smaller.size < blob.size) {
+        blob = smaller;
+        outType = fallbackType;
+      }
+    }
+
+    if (blob.size > 5 * 1024 * 1024) {
+      throw new Error(
+        `Sıkıştırma sonrası dosya hâlâ çok büyük (${formatBytes(blob.size)}, limit 5 MB). ` +
+          `Daha düşük çözünürlüklü bir ${roleLabel} kullanın. Önerilen: ${suggested} px.`
+      );
+    }
+
+    const ext = outType.includes("png") ? "png" : outType.includes("webp") ? "webp" : "jpg";
     const base = (file.name.replace(/\.[^.]+$/, "") || role).slice(0, 40);
-    return new File([blob], `${base}-${role}.${ext}`, { type: blob.type, lastModified: Date.now() });
+    const prepared = new File([blob], `${base}-${role}.${ext}`, { type: outType, lastModified: Date.now() });
+    prepared.__meta = {
+      width,
+      height,
+      originalWidth: img.width,
+      originalHeight: img.height,
+      resized,
+      suggested,
+      role,
+    };
+    return prepared;
+  };
+
+  // Expose for automated verification / debugging (no secrets).
+  window.__SELENA_ADMIN_TEST__ = {
+    prepareImageFile,
+    SLOT_META,
+    ALLOWED,
+    packImageUrl,
+    normalizeItem,
   };
 
   const renderNav = () => {
@@ -234,20 +335,34 @@
     const has = Boolean(src);
     return `<div class="drop" data-role="${role}">
       <div class="drop-preview" data-preview="${role}">
-        ${has ? `<img class="${fit}" src="${escapeAttr(src)}" alt="">` : `<div class="empty">${escapeHtml(label)}<br>${escapeHtml(size)}</div>`}
+        ${has ? `<img class="${fit}" src="${escapeAttr(src)}" alt="">` : `<div class="empty">${escapeHtml(label)}<br><strong>${escapeHtml(size)} px</strong></div>`}
       </div>
       <p class="drop-title">${escapeHtml(label)}</p>
       <p class="drop-sub">${escapeHtml(sub)}</p>
-      <p class="dims-pair">Önerilen: <strong>${escapeHtml(size)}</strong></p>
+      <p class="dims-pair">Önerilen piksel: <strong>${escapeHtml(size)}</strong></p>
+      <p class="dims-hint">JPG · PNG · WEBP · GIF · büyük görseller orantılı küçültülür · PNG şeffaflığı korunur</p>
       <div class="file-hit">
         <button type="button" class="btn soft" data-pick="${role}">Dosya seç</button>
-        <input type="file" accept="${role === "logo" ? "image/png,image/webp,image/jpeg,image/gif" : "image/jpeg,image/png,image/webp,image/gif"}" data-file="${role}">
+        <input type="file" accept="image/png,image/webp,image/jpeg,image/gif" data-file="${role}">
       </div>
       <div class="drop-actions">
         <button type="button" class="btn ghost" data-clear-pending="${role}" ${(pending[item.id] && pending[item.id][role]) ? "" : "hidden"}>İptal</button>
         <button type="button" class="btn ghost" data-remove="${role}" ${has ? "" : "hidden"}>Kaldır</button>
       </div>
+      <p class="role-error" data-role-error="${role}" hidden></p>
     </div>`;
+  };
+
+  const setRoleError = (card, role, msg) => {
+    const el = card.querySelector(`[data-role-error="${role}"]`);
+    if (!el) return;
+    if (msg) {
+      el.hidden = false;
+      el.textContent = msg;
+    } else {
+      el.hidden = true;
+      el.textContent = "";
+    }
   };
 
   const renderList = () => {
@@ -268,9 +383,10 @@
         card.innerHTML = `
           <div class="meta">
             <div class="title-row">
-              <h3>${escapeHtml(item.label)}</h3>
+              <h3>${escapeHtml(item.label || item.id)}</h3>
               <span class="badge ${item.is_active ? "" : "off"}">${item.is_active ? "Aktif" : "Pasif"}</span>
             </div>
+            <p class="slot-id">Yerleşim: <code>${escapeHtml(item.id)}</code> · Logo <strong>${escapeHtml(meta.logo)}</strong> · Arka plan <strong>${escapeHtml(meta.bg)}</strong></p>
             <div class="fields">
               <label>Bağlantı URL
                 <input type="url" data-field="url" value="${escapeAttr(item.url || "")}" placeholder="https://">
@@ -282,10 +398,10 @@
                 <textarea data-field="subtitle" rows="2">${escapeHtml(item.subtitle || "")}</textarea>
               </label>
               <div class="img-manage">
-                <h4>Görsel yönetimi</h4>
+                <h4>Görsel yönetimi (logo ve arka plan ayrıdır)</h4>
                 <div class="img-grid">
-                  ${dropZone(item, "logo", "Logo yükle", "Şeffaf PNG / WEBP", meta.logo)}
-                  ${dropZone(item, "bg", "Arka plan yükle", "JPG / PNG / WEBP", meta.bg)}
+                  ${dropZone(item, "logo", "Logo yükle", `Şeffaf PNG / WEBP · ${meta.logo} px`, meta.logo)}
+                  ${dropZone(item, "bg", "Arka plan yükle", `Kaplama görseli · ${meta.bg} px`, meta.bg)}
                 </div>
               </div>
               <label class="toggle">
@@ -308,9 +424,10 @@
             const file = input.files?.[0];
             if (!file) return;
             const status = card.querySelector("[data-row-status]");
+            setRoleError(card, role, "");
             try {
               status.textContent = role === "logo" ? "Logo hazırlanıyor…" : "Arka plan hazırlanıyor…";
-              const prepared = await prepareImageFile(file, role);
+              const prepared = await prepareImageFile(file, role, meta);
               revoke(item.id, role);
               pending[item.id] = pending[item.id] || {};
               pending[item.id][role] = prepared;
@@ -322,11 +439,20 @@
               preview.innerHTML = `<img class="${fit}" src="${escapeAttr(objectUrls[keyOf(item.id, role)])}" alt="">`;
               card.querySelector(`[data-clear-pending="${role}"]`).hidden = false;
               card.querySelector(`[data-remove="${role}"]`).hidden = false;
-              status.textContent = `${role === "logo" ? "Logo" : "Arka plan"} önizlemede · ${Math.round(prepared.size / 1024)} KB`;
-              toast("Önizleme hazır. Kaydetmeyi unutmayın.", "ok");
+              const info = prepared.__meta;
+              const resizeNote = info?.resized
+                ? ` · ${info.originalWidth}×${info.originalHeight} → ${info.width}×${info.height} (orantılı küçültüldü)`
+                : info
+                  ? ` · ${info.width}×${info.height}`
+                  : "";
+              status.textContent = `${role === "logo" ? "Logo" : "Arka plan"} önizlemede · ${formatBytes(prepared.size)}${resizeNote}. Kaydetmeyi unutmayın.`;
+              toast("Önizleme hazır. Kaydetmeden sitede görünmez.", "ok");
             } catch (err) {
               input.value = "";
-              toast(err.message || "Görsel hazırlanamadı.", "err");
+              const msg = err.message || "Görsel hazırlanamadı.";
+              setRoleError(card, role, msg);
+              status.textContent = msg;
+              toast(msg, "err");
             }
           });
 
@@ -334,13 +460,14 @@
             revoke(item.id, role);
             if (pending[item.id]) delete pending[item.id][role];
             input.value = "";
+            setRoleError(card, role, "");
             card.querySelector(`[data-clear-pending="${role}"]`).hidden = true;
             const src = currentUrl(item, role);
             const preview = card.querySelector(`[data-preview="${role}"]`);
             const fit = role === "logo" ? "fit-contain" : "fit-cover";
             preview.innerHTML = src
               ? `<img class="${fit}" src="${escapeAttr(src)}" alt="">`
-              : `<div class="empty">${role === "logo" ? "Logo" : "Arka plan"}</div>`;
+              : `<div class="empty">${role === "logo" ? "Logo" : "Arka plan"}<br><strong>${role === "logo" ? meta.logo : meta.bg} px</strong></div>`;
             card.querySelector(`[data-remove="${role}"]`).hidden = !src;
             card.querySelector("[data-row-status]").textContent = "Yükleme iptal edildi.";
           });
@@ -351,6 +478,7 @@
             pendingRemove[item.id] = pendingRemove[item.id] || {};
             pendingRemove[item.id][role] = true;
             input.value = "";
+            setRoleError(card, role, "");
             card.querySelector(`[data-clear-pending="${role}"]`).hidden = true;
             card.querySelector(`[data-preview="${role}"]`).innerHTML = `<div class="empty">Kaldırılacak</div>`;
             card.querySelector(`[data-remove="${role}"]`).hidden = true;
@@ -383,17 +511,35 @@
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
     const path = `${itemId}/${role}-${Date.now()}.${ext}`;
     const { error } = await sb.storage.from("media").upload(path, file, {
-      // Short cache + unique path + ?v= bust so public logo updates immediately.
       cacheControl: "60",
       upsert: true,
       contentType: file.type || "image/png",
     });
-    if (error) throw error;
+    if (error) {
+      throw new Error(
+        `Depolama yüklemesi başarısız (${role}): ${error.message || "bilinmeyen hata"}. Kayıt tamamlanmadı.`
+      );
+    }
     const { data } = sb.storage.from("media").getPublicUrl(path);
-    if (!data?.publicUrl) throw new Error("Storage public URL alınamadı.");
-    // Always return a fresh URL distinct from background_image_url.
+    if (!data?.publicUrl) throw new Error("Storage public URL alınamadı. Kayıt tamamlanmadı.");
     const base = String(data.publicUrl).split("?")[0];
-    return `${base}?v=${Date.now()}`;
+    const publicUrl = `${base}?v=${Date.now()}`;
+
+    // Verify the object is actually reachable before claiming success.
+    try {
+      const head = await fetch(base, { method: "HEAD", cache: "no-store" });
+      if (!head.ok) {
+        throw new Error(`Yüklenen dosya doğrulanamadı (HTTP ${head.status}). Kayıt tamamlanmadı.`);
+      }
+    } catch (err) {
+      if (/doğrulanamadı|Kayıt tamamlanmadı/.test(err.message || "")) throw err;
+      // Some hosts block HEAD; try GET range
+      const get = await fetch(base, { method: "GET", cache: "no-store", headers: { Range: "bytes=0-0" } });
+      if (!get.ok && get.status !== 206) {
+        throw new Error(`Yüklenen dosyaya erişilemiyor (HTTP ${get.status}). Kayıt tamamlanmadı.`);
+      }
+    }
+    return publicUrl;
   };
 
   const saveItem = async (id, card) => {
@@ -405,6 +551,10 @@
     const status = card.querySelector("[data-row-status]");
     btn.disabled = true;
     status.textContent = "Kaydediliyor…";
+    let savedOk = false;
+
+    const prevLogo = item.logo_url;
+    const prevBg = item.background_image_url;
 
     try {
       await requireAdmin(sb);
@@ -415,6 +565,8 @@
 
       const pend = pending[id] || {};
       const rem = pendingRemove[id] || {};
+      const touchedLogo = Boolean(pend.logo || rem.logo);
+      const touchedBg = Boolean(pend.bg || rem.bg);
 
       // Upload independently — saving logo must not clear background and vice versa.
       if (pend.logo) {
@@ -437,8 +589,6 @@
         delete rem.bg;
       }
 
-      // Always pack dual URLs into image_url so logo/bg stay independent even
-      // before logo_url / background_image_url columns exist.
       item.image_url = packImageUrl(item.logo_url, item.background_image_url);
 
       const payload = {
@@ -469,15 +619,28 @@
           toast("Kolon migrasyonu yok; logo/arka plan image_url JSON ile ayrıldı.", "warn");
         }
       }
-      if (error) throw error;
+      if (error) throw new Error(`Veritabanı kaydı başarısız: ${error.message}`);
 
       const selectCols = supportsSplitColumns
         ? "id,logo_url,background_image_url,image_url,url,is_active,updated_at"
         : "id,image_url,url,is_active,updated_at";
       const { data: check, error: checkErr } = await sb.from("site_items").select(selectCols).eq("id", id).single();
-      if (checkErr) throw checkErr;
+      if (checkErr) throw new Error(`Kayıt doğrulanamadı: ${checkErr.message}`);
 
+      // Independence check: untouched field must survive unchanged.
       if (supportsSplitColumns) {
+        if (!touchedLogo && (check.logo_url || null) !== (prevLogo || null)) {
+          throw new Error("Logo alanı dokunulmadan değişti — kayıt reddedildi.");
+        }
+        if (!touchedBg && (check.background_image_url || null) !== (prevBg || null)) {
+          throw new Error("Arka plan alanı dokunulmadan değişti — kayıt reddedildi.");
+        }
+        if (touchedLogo && (check.logo_url || null) !== (item.logo_url || null)) {
+          throw new Error("logo_url veritabanına yazılamadı.");
+        }
+        if (touchedBg && (check.background_image_url || null) !== (item.background_image_url || null)) {
+          throw new Error("background_image_url veritabanına yazılamadı.");
+        }
         item.logo_url = check.logo_url;
         item.background_image_url = check.background_image_url;
       }
@@ -488,26 +651,34 @@
       pending[id] = {};
       pendingRemove[id] = {};
 
-      // Verify independence in UI previews
       const logoPreview = card.querySelector('[data-preview="logo"]');
       const bgPreview = card.querySelector('[data-preview="bg"]');
       logoPreview.innerHTML = item.logo_url
         ? `<img class="fit-contain" src="${escapeAttr(item.logo_url)}" alt="">`
-        : `<div class="empty">Logo yok</div>`;
+        : `<div class="empty">Logo yok<br><strong>${metaFor(id).logo} px</strong></div>`;
       bgPreview.innerHTML = item.background_image_url
         ? `<img class="fit-cover" src="${escapeAttr(item.background_image_url)}" alt="">`
-        : `<div class="empty">Arka plan yok</div>`;
+        : `<div class="empty">Arka plan yok<br><strong>${metaFor(id).bg} px</strong></div>`;
       card.querySelector('[data-remove="logo"]').hidden = !item.logo_url;
       card.querySelector('[data-remove="bg"]').hidden = !item.background_image_url;
       card.querySelector('[data-clear-pending="logo"]').hidden = true;
       card.querySelector('[data-clear-pending="bg"]').hidden = true;
+      setRoleError(card, "logo", "");
+      setRoleError(card, "bg", "");
 
-      status.textContent = "Kaydedildi · logo ve arka plan ayrı doğrulandı.";
-      toast(`“${item.label}” kaydedildi.`, "ok");
+      savedOk = true;
+      status.textContent = "Kaydedildi ve doğrulandı · logo ile arka plan bağımsız.";
+      toast(`“${item.label || item.id}” kaydedildi.`, "ok");
     } catch (err) {
       console.error(err);
-      status.textContent = err.message || "Kayıt başarısız.";
-      toast(err.message || "Kayıt başarısız.", "err");
+      // Roll back in-memory URLs if DB/storage failed mid-way
+      if (!savedOk) {
+        item.logo_url = prevLogo;
+        item.background_image_url = prevBg;
+      }
+      const msg = err.message || "Kayıt başarısız.";
+      status.textContent = msg;
+      toast(msg, "err");
     } finally {
       btn.disabled = false;
     }
@@ -557,75 +728,58 @@
         : window.__SELENA_ENV__ || {};
     supabaseUrl = String(cfg.supabaseUrl || "").trim();
     supabaseAnonKey = String(cfg.supabaseAnonKey || "").trim();
-    configured = Boolean(supabaseUrl && supabaseAnonKey && window.supabase);
-    if (!configured) return markMissingConfig();
-
+    configured = Boolean(supabaseUrl && supabaseAnonKey);
+    if (!configured) {
+      markMissingConfig();
+      return;
+    }
+    configHint.hidden = true;
     const sb = ensureClient();
+    if (!sb) {
+      markMissingConfig();
+      return;
+    }
+
+    $("#login-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.hidden = true;
+      const email = $("#email").value.trim();
+      const password = $("#password").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        loginError.hidden = false;
+        loginError.textContent = "Giriş başarısız. Bilgileri kontrol edin.";
+        return;
+      }
+      try {
+        await requireAdmin(sb);
+        showAdmin();
+        await loadItems(sb);
+      } catch (err) {
+        loginError.hidden = false;
+        loginError.textContent = err.message || "Giriş başarısız.";
+        showLogin();
+      }
+    });
+
+    $("#logout")?.addEventListener("click", async () => {
+      await sb.auth.signOut();
+      showLogin();
+    });
+
     const { data } = await sb.auth.getSession();
     if (data?.session) {
       try {
         await requireAdmin(sb);
         showAdmin();
         await loadItems(sb);
-      } catch (err) {
+      } catch (_) {
         showLogin();
-        loginError.hidden = false;
-        loginError.textContent = err.message || "Giriş gerekli.";
       }
-    } else showLogin();
+    } else {
+      showLogin();
+    }
   };
-
-  $("#login-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    loginError.hidden = true;
-    const sb = ensureClient();
-    if (!sb) return;
-    const { error } = await sb.auth.signInWithPassword({
-      email: $("#email").value.trim(),
-      password: $("#password").value,
-    });
-    if (error) {
-      loginError.hidden = false;
-      loginError.textContent = "Giriş başarısız. Bilgileri kontrol edin.";
-      return;
-    }
-    try {
-      await requireAdmin(sb);
-      showAdmin();
-      await loadItems(sb);
-    } catch (err) {
-      loginError.hidden = false;
-      loginError.textContent = err.message || "Yönetici değil.";
-    }
-  });
-
-  $("#logout-btn").addEventListener("click", async () => {
-    const sb = ensureClient();
-    if (sb) await sb.auth.signOut();
-    items = [];
-    listEl.innerHTML = "";
-    catNav.innerHTML = "";
-    toast("");
-    showLogin();
-  });
-
-  $("#refresh-btn").addEventListener("click", async () => {
-    const sb = ensureClient();
-    if (!sb) return;
-    try {
-      await requireAdmin(sb);
-      await loadItems(sb);
-    } catch (err) {
-      toast(err.message || "Yenilenemedi.", "err");
-    }
-  });
-
-  function escapeHtml(s) {
-    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-  function escapeAttr(s) {
-    return escapeHtml(s).replace(/'/g, "&#39;");
-  }
 
   boot();
 })();

@@ -968,7 +968,12 @@ body.entered .pl{opacity:1;transform:none}
     0 14px 36px rgba(0,0,0,.35),
     0 0 24px rgba(183,110,121,.12);
 }
-.border-run > *{position:relative;z-index:2}
+/* Content must sit ABOVE ::after fill (z-index 1). Never let card chrome cover logos/text.
+   Do not force position:relative on absolute media (hcard art / slot backgrounds). */
+.border-run > *{z-index:3}
+.border-run > *:not(.hcard__art):not(.icard__bg):not(.pcard__bg):not(.feat__bg):not(.comm-bar__bg):not(.feat-cell__bg):not([data-slot-bg]){
+  position:relative;
+}
 /* rotating edge highlight */
 .border-run::before{
   content:"";position:absolute;inset:-35%;z-index:0;pointer-events:none;
@@ -986,6 +991,16 @@ body.entered .pl{opacity:1;transform:none}
 .hcard--filled.border-run::after{background:linear-gradient(115deg,#0d080b 40%,#3a2418 100%)}
 .hcard--ana.border-run::after{background:linear-gradient(115deg,#0d080b 42%,#2a1420 100%)}
 .icard.border-run::after{background:linear-gradient(160deg,#151018,#0c080b);border-radius:calc(16px - 1.5px)}
+/* Background images between fill (1) and content (3) */
+.border-run > .icard__bg,
+.border-run > .pcard__bg,
+.border-run > .feat__bg,
+.border-run > .comm-bar__bg,
+.border-run > .feat-cell__bg{
+  position:absolute !important;
+  inset:0 !important;
+  z-index:2 !important;
+}
 .hcard .hcard__btn{white-space:nowrap}
 .hcard__body{max-width:66%}
 .hcard p{max-width:18em}
@@ -1071,14 +1086,15 @@ body.entered .pl{opacity:1;transform:none}
 .icard:hover{transform:translateY(-3px);border-color:rgba(246,213,200,.5)}
 .icard__bg{
   position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
-  z-index:0;opacity:.32;pointer-events:none;border-radius:inherit;
+  z-index:2;opacity:.38;pointer-events:none;border-radius:inherit;
 }
 .icard__bg[hidden]{display:none !important}
+.icard.has-slot-bg{background:#120b10}
 .icard__logo{
-  position:relative;z-index:1;width:120px;height:42px;object-fit:contain;object-position:center;
-  border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.2);
+  position:relative;z-index:3;width:120px;height:42px;object-fit:contain;object-position:center;
+  border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.25);
 }
-.icard b,.icard small,.icard span{position:relative;z-index:1}
+.icard b,.icard small,.icard span{position:relative;z-index:3}
 .icard b{font-size:13px;font-weight:800;color:var(--rg-2)}
 .icard small{font-size:11px;color:#a78a95}
 .icard span{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dusty-2)}
