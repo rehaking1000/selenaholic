@@ -1,14 +1,11 @@
 # Proje ZIP indirme
 
-Origin `/archive/...zip` linki bu hesapta 404 verebiliyor. Aşağıdaki dış host linklerini kullanın.
+Reklamlı / geçici dosya hostları kullanılmaz. Branch ZIP doğrudan GitHub’dan indirilir. `main` websitesine birleştirilmez.
 
-## Doğrudan ZIP (denetim düzeltmeleri — tıklayın)
+## Doğrudan GitHub ZIP
 
-- Geçici doğrudan indirme: https://tmpfiles.org/dl/1796747977.7a86aba8feb659ef/wVA2RrnwLITu/selenaholic-telegram-live-windows.zip
-- Yedek sayfa (Gofile): https://gofile.io/d/gM8XY0pk
+https://github.com/rehaking1000/selenaholic/archive/refs/heads/cursor/obs-telegram-windows-947b.zip
 
-`main` website birleştirilmez. İndirdikten sonra: `setup.bat` → `PANEL_SECRET` + `TELEGRAM_ALLOWED_USER_IDS` → panel girişi → kaynak önizleme/onay → `start.bat`. Durdurmak için `stop.bat`.
+Branch: `cursor/obs-telegram-windows-947b`
 
-## Kalıcı seçenek
-
-Sohbette **Publish** → `selena-live-zip` → **public** onaylayın; ardından Cursor barındırmalı indirme sayfası oluşur.
+İndirdikten sonra klasörü açın: `setup.bat` → `PANEL_SECRET` + `TELEGRAM_ALLOWED_USER_IDS` → panel girişi → kaynak önizleme/onay → `start.bat` / `stop.bat`.
