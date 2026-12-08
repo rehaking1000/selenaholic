@@ -1,10 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/**
- * Minimal .env loader (no external dependency).
- * Does not override already-set process.env keys.
- */
 export function loadEnvFile(rootDir) {
   const envPath = path.join(rootDir, ".env");
   if (!fs.existsSync(envPath)) return { loaded: false, path: envPath };

@@ -1,110 +1,79 @@
-# Selena OBS ↔ Telegram — Türkçe Kurulum Rehberi
+# Selena Telegram Canlı Yayın — Türkçe Kurulum
 
-Bu paket, **Windows** bilgisayarınızda OBS Studio ile Telegram canlı yayınını yapılandırmanıza ve yardımcı betikleri çalıştırmanıza yöneliktir.
+Bu paket **tam işlevli** bir canlı yayın yönetim sistemidir:
 
-> **Önemli:** Cursor Cloud yerel OBS kurulumunuza veya Telegram RTMP yayınınıza bağlanamaz. Bu rehberdeki canlı yayın adımları **sizin Windows PC’nizde** yapılmalıdır.
+1. **MTProto** ile Telegram RTMP livestream oluşturma (`getGroupCallStreamRtmpUrl` + `createGroupCall rtmp_stream`)
+2. **OBS** ekran/pencere yakalama + RTMP yayın
+3. **FFmpeg** ile doğrudan RTMP A/V iletimi (ekran / pencere / URL)
+4. **Telegram bot butonları** ile gerçek start/stop
+5. **Otomatik izleme linki** (`exportGroupCallInvite` veya kanal linki)
+6. **Windows yerel kontrol paneli** (`http://127.0.0.1:8787`)
+7. **Şifreli yerel kimlik bilgisi** (`data/credentials.enc` + `PANEL_SECRET`)
 
-## Gereksinimler
+> Cursor Cloud yerel OBS’inize bağlanamaz. Gerçek yayın Windows’ta doğrulanır.
 
-| Bileşen | Not |
-|--------|-----|
-| Windows 10/11 | Hedef platform |
-| [Node.js 18+](https://nodejs.org/) | LTS önerilir |
-| [OBS Studio 28+](https://obsproject.com/) | Dahili WebSocket sunucusu |
-| Telegram Masaüstü | RTMP Server URL + Stream Key için |
-| (İsteğe bağlı) Telegram Bot | Yayına geçince bildirim |
+## 1. Kurulum (Windows)
 
-## Hızlı kurulum
+1. ZIP’i bir klasöre çıkarın.
+2. [Node.js 18+](https://nodejs.org/) kurun.
+3. FFmpeg motoru kullanacaksanız [FFmpeg](https://ffmpeg.org/download.html) PATH’e ekleyin.
+4. OBS Studio 28+ kurun; **Araçlar → WebSocket Sunucu Ayarları** etkin.
+5. `setup.bat` çalıştırın.
+6. `.env` dosyasını açın:
+   - `PANEL_SECRET` → en az 16 karakter (zorunlu)
+   - İsteğe bağlı bot token / API alanları (panelden de girilir)
+7. `start.bat` → panel tarayıcıda açılır.
 
-1. Bu projeyi ZIP olarak indirip bir klasöre çıkarın (ör. `C:\Selena\obs-telegram`).
-2. **`setup.bat`** dosyasına çift tıklayın.
-   - Node.js kontrolü yapar
-   - `.env` yoksa `.env.example` dosyasından oluşturur
-   - `npm install` çalıştırır
-3. `.env` dosyasını Not Defteri ile açıp değerleri doldurun (aşağıya bakın).
-4. OBS’te WebSocket’i açın (bir sonraki bölüm).
-5. **`diagnose.bat`** çalıştırın — sorunları listeler.
-6. **`start.bat`** ile yardımcıyı başlatın.
+## 2. Kimlik bilgileri
 
-## OBS WebSocket ayarı
+### A) Kontrol paneli (önerilen)
 
-1. OBS Studio’yu açın.
-2. **Araçlar → WebSocket Sunucu Ayarları**
-3. **WebSocket sunucusunu etkinleştir** işaretli olsun.
-4. Port varsayılan: `4455`
-5. İsterseniz bir şifre belirleyin; aynı şifreyi `.env` içinde `OBS_PASSWORD=` satırına yazın.
-6. **Bağlantı bilgisini göster** ile doğrulayın.
+1. `http://127.0.0.1:8787`
+2. **Güvenli kimlik bilgileri**: API ID/Hash ([my.telegram.org](https://my.telegram.org)), bot token, peer (`@kanal`)
+3. **MTProto oturum**: telefon → kod → (2FA) → kaydet
+4. Veya CLI: `npm run auth`
 
-## Telegram RTMP anahtarı
+### B) Bot
 
-1. Telegram Masaüstü’nde kanal veya grubu açın (yayın yetkisi gerekir).
-2. Canlı yayın / video sohbetini başlatın → **Başka uygulamayla yayınla** (veya benzeri).
-3. **Server URL** ve **Stream Key** değerlerini kopyalayın.
-4. `.env` içine yapıştırın:
+1. [@BotFather](https://t.me/BotFather) ile bot oluşturun.
+2. Token’ı panele / `.env` içine yazın.
+3. `TELEGRAM_ALLOWED_USER_IDS` ile kendinizi kısıtlayın (önerilir).
 
-```env
-TELEGRAM_RTMP_SERVER=rtmps://dc4-1.rtmp.t.me/s/
-TELEGRAM_STREAM_KEY=buraya_anahtar
-```
+### C) Peer
 
-5. Bu pencereyi kapatmayın; OBS yayın gönderdikten sonra Telegram’da **Yayını Başlat** demeniz gerekir.
+Kanal veya grup sahibi/admin olmalısınız. Örnek: `@selenasocial` veya `-100…`
 
-## .env alanları
+## 3. Yayın başlatma (otomatik akış)
 
-| Alan | Zorunlu | Açıklama |
-|------|---------|----------|
-| `OBS_HOST` | Evet | Genelde `127.0.0.1` |
-| `OBS_PORT` | Evet | Genelde `4455` |
-| `OBS_PASSWORD` | OBS’te şifre varsa | WebSocket şifresi |
-| `TELEGRAM_RTMP_SERVER` | RTMP’yi OBS’e yazacaksanız | Telegram Server URL |
-| `TELEGRAM_STREAM_KEY` | RTMP’yi OBS’e yazacaksanız | Telegram Stream Key |
-| `TELEGRAM_BOT_TOKEN` | Hayır | Bildirim için BotFather token |
-| `TELEGRAM_CHAT_ID` | Hayır | Bildirim chat/kanal id |
-| `AUTO_START_OBS_STREAM` | Hayır | `true` ise start’ta OBS yayını başlatır |
+Panel veya bot **Yayını Başlat** dediğinde sistem:
 
-## Betikler
+1. MTProto `GetGroupCallStreamRtmpUrl` → server + key
+2. MTProto `CreateGroupCall` (`rtmpStream: true`)
+3. İzleme linki üretir
+4. Motor:
+   - **OBS**: monitor/window capture kaynağı oluşturur, Custom RTMP yazar, `StartStream`
+   - **FFmpeg**: `gdigrab` / URL → `libx264`+`aac` → `rtmps://…/s/<key>`
+5. Bot/panel izleme linkini gösterir
 
-| Dosya | Görev |
+**Durdur**: FFmpeg/OBS durur + MTProto `DiscardGroupCall`
+
+## 4. Betikler
+
+| Dosya | İşlev |
 |-------|--------|
-| `setup.bat` | İlk kurulum |
-| `start.bat` | OBS’e bağlan, durum göster |
-| `start.bat --apply-rtmp` | Telegram RTMP’yi OBS Custom servisine yaz |
-| `start.bat --start` | OBS’te yayını başlat |
-| `start.bat --notify` | Telegram bot bildirimi dene |
-| `diagnose.bat` | Dosya, bağımlılık, port, OBS, bot tanısı |
+| `setup.bat` | Bağımlılık + `.env` |
+| `start.bat` | Panel + bot (`src/app.js`) |
+| `diagnose.bat` | Ortam tanısı |
+| `panel.bat` | Panel URL’sini açar |
 
-## Elle OBS ayarı (betiksiz)
+## 5. Güvenlik
 
-Yardımcı kullanmadan da yayın yapabilirsiniz:
+- `.env` ve `data/credentials.enc` git’e girmez
+- Panel yalnızca `127.0.0.1`
+- Stream key loglarda maskelenir
+- Key sızarsa panelden revoke ile yeni key alın (start’ta `revoke` seçeneği / yeniden oluşturma)
 
-1. OBS → **Ayarlar → Yayın**
-2. Hizmet: **Özel…**
-3. Sunucu = Telegram Server URL  
-4. Yayın anahtarı = Telegram Stream Key  
-5. OBS’te **Yayını Başlat** → Telegram’da önizleme gelince **Yayını Başlat**
+## 6. Test ayrımı
 
-## Sorun giderme
-
-| Belirti | Olası çözüm |
-|---------|-------------|
-| `Node.js bulunamadı` | nodejs.org LTS kurun, terminali yeniden açın |
-| OBS zaman aşımı | OBS açık mı? WebSocket etkin mi? Port/şifre doğru mu? |
-| RTMP format hatası | URL’yi Telegram’dan yeniden kopyalayın (`rtmps://…rtmp.t.me/s/`) |
-| Bot getMe hatası | Token’ı BotFather’dan yenileyin; botu sohbete ekleyin |
-| Telegram’da siyah ekran | Önce OBS yayını, sonra Telegram’da Start; anahtar doğru mu? |
-
-## Güvenlik
-
-- `.env` dosyasını **asla** git’e veya genel paylaşıma eklemeyin.
-- Stream key sızarsa Telegram yayın penceresinden **iptal / yenile** yapın.
-- Bot token’ı yalnızca bildirim için kullanın; service-role veya admin anahtarı değildir.
-
-## Kanıt sınırları
-
-Bu bulut oturumunda şunlar **doğrulanmamıştır** (kanıt yok):
-
-- Yerel OBS kurulumunuz ve sahne düzeniniz
-- Gerçek Telegram RTMP canlı yayın ingest’i
-- Uçtan uca video izlenebilirliği
-
-Bunları Windows PC’nizde `WINDOWS-TESTLERI.md` listesine göre kontrol edin.
+- **Otomatik (cloud):** `npm run test:cloud` — birim + paket; canlı yayın iddia etmez
+- **Entegrasyon (Windows):** `WINDOWS-TESTLERI.md` / `TEST-MATRISI.md`

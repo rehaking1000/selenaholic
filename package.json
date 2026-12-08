@@ -1,20 +1,26 @@
 {
-  "name": "selenaholic-obs-telegram",
-  "version": "1.0.0",
+  "name": "selenaholic-telegram-live",
+  "version": "2.0.0",
   "private": true,
-  "description": "Windows OBS Studio + Telegram canlı yayın yardımcı paketi (Selena)",
+  "description": "Telegram MTProto canlı yayın yönetim botu — OBS yakalama, FFmpeg RTMP, Windows kontrol paneli",
   "type": "module",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
-    "start": "node src/index.js",
+    "start": "node src/app.js",
     "diagnose": "node src/diagnose.js",
-    "test": "node --test tests/**/*.test.js",
+    "auth": "node src/mtproto/login-cli.js",
+    "test": "node --test tests/unit/*.test.js",
     "test:cloud": "node scripts/cloud-test.mjs",
+    "test:unit": "node --test tests/unit/*.test.js",
     "pack:windows": "node scripts/make-download-zip.mjs"
   },
   "dependencies": {
-    "obs-websocket-js": "^5.0.6"
+    "express": "^4.21.2",
+    "obs-websocket-js": "^5.0.6",
+    "telegraf": "^4.16.3",
+    "teleproto": "^1.236.0",
+    "ws": "^8.18.0"
   }
 }

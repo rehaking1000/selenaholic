@@ -1,41 +1,39 @@
-# Selena OBS ↔ Telegram (Windows)
+# Selena Telegram Live (Windows)
 
-Windows uyumlu OBS Studio + Telegram canlı yayın yardımcı paketi.
+Tam işlevli Telegram canlı yayın yönetim botu:
 
-## İndirme / çalıştırma
+- MTProto RTMP livestream oluşturma / durdurma
+- OBS ekran & pencere yakalama yönetimi
+- FFmpeg doğrudan RTMP A/V (ekran / pencere / URL)
+- Bot inline butonları → gerçek start/stop
+- Otomatik izleme linki
+- Yerel Windows kontrol paneli (`127.0.0.1:8787`)
+- AES-GCM şifreli kimlik deposu
 
-1. Bu dalı ZIP olarak indirin veya klonlayın.
-2. Windows’ta `setup.bat` → `.env` düzenle → `diagnose.bat` → `start.bat`
-3. Ayrıntılı Türkçe rehber: **[KURULUM.md](./KURULUM.md)**
-4. Yerel kontrol listesi: **[WINDOWS-TESTLERI.md](./WINDOWS-TESTLERI.md)**
+## Hızlı başlangıç (Windows)
 
-## Ne yapar?
+1. ZIP indir → çıkar
+2. `setup.bat`
+3. `.env` → `PANEL_SECRET` (min 16 karakter)
+4. `start.bat`
+5. Panelde MTProto oturum + peer + bot token
+6. Bot veya panelden **Yayını Başlat**
 
-- OBS WebSocket (v5) üzerinden bağlantı ve durum okuma
-- Telegram RTMP Server/Key format doğrulama
-- İsteğe bağlı: RTMP ayarını OBS Custom servisine yazma (`--apply-rtmp`)
-- İsteğe bağlı: yayını başlatma (`--start`) ve Telegram bot bildirimi (`--notify`)
-- `diagnose.bat` ile kurulum tanısı
+Türkçe rehber: **[KURULUM.md](./KURULUM.md)**  
+Windows testleri: **[WINDOWS-TESTLERI.md](./WINDOWS-TESTLERI.md)**  
+Test ayrımı: **[TEST-MATRISI.md](./TEST-MATRISI.md)**
 
-## Ne yapmaz / Cloud sınırları
-
-- Cursor Cloud **yerel OBS’inize erişmez**
-- Bu depodaki otomatik testler **mock / birim** düzeyindedir
-- Gerçek Telegram RTMP ingest **bu ortamda doğrulanmamıştır** (kanıt yok)
-
-## Geliştirici (Linux / Cloud)
+## Cloud / geliştirici
 
 ```bash
 npm install
-npm test
+# test .env
+cp .env.example .env  # PANEL_SECRET doldurun
 npm run test:cloud
-node src/diagnose.js
 ```
 
-## Betikler
+Cloud **yerel OBS veya Telegram canlı yayın doğrulamaz**.
 
-| Dosya | Açıklama |
-|-------|----------|
-| `setup.bat` | Node kontrolü, `.env` oluşturma, `npm install` |
-| `start.bat` | `node src/index.js` |
-| `diagnose.bat` | `node src/diagnose.js` |
+## İndirme
+
+`npm run pack:windows` → `/opt/cursor/artifacts/selenaholic-telegram-live-windows-*.zip`

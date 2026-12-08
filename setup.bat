@@ -1,57 +1,59 @@
 @echo off
 setlocal EnableExtensions
 chcp 65001 >nul
-title Selena OBS-Telegram Kurulum
+title Selena Live Kurulum
 
 cd /d "%~dp0"
 
 echo ============================================
-echo  Selena OBS ^<-^> Telegram  —  setup.bat
+echo  Selena Telegram Canli Yayin — setup.bat
 echo ============================================
 echo.
 
 where node >nul 2>&1
 if errorlevel 1 (
-  echo [HATA] Node.js bulunamadi.
-  echo Node.js 18+ kurun: https://nodejs.org/
-  echo Kurulumdan sonra bu pencereyi kapatip setup.bat'i yeniden calistirin.
+  echo [HATA] Node.js 18+ gerekli: https://nodejs.org/
   exit /b 1
 )
 
-for /f "tokens=*" %%v in ('node -v') do set NODEVER=%%v
-echo [OK] Node.js %NODEVER%
+for /f "tokens=*" %%v in ('node -v') do echo [OK] Node %%v
+
+where ffmpeg >nul 2>&1
+if errorlevel 1 (
+  echo [UYARI] ffmpeg PATH'te yok. FFmpeg motoru icin kurun: https://ffmpeg.org/download.html
+  echo         OBS motoru icin ffmpeg zorunlu degil.
+) else (
+  echo [OK] ffmpeg bulundu
+)
 
 if not exist "package.json" (
-  echo [HATA] package.json yok. Proje klasorunun tamamini indirdiginizden emin olun.
+  echo [HATA] package.json yok — ZIP'in tamamini cikardiniz mi?
   exit /b 1
 )
 
 if not exist ".env" (
-  if exist ".env.example" (
-    copy /Y ".env.example" ".env" >nul
-    echo [OK] .env olusturuldu (.env.example kopyasi).
-    echo      Not Defteri ile .env dosyasini duzenleyip OBS/Telegram degerlerini girin.
-  ) else (
-    echo [UYARI] .env.example bulunamadi; .env elle olusturmaniz gerekebilir.
-  )
+  copy /Y ".env.example" ".env" >nul
+  echo [OK] .env olusturuldu. PANEL_SECRET ve Telegram alanlarini duzenleyin.
 ) else (
-  echo [OK] .env zaten var (uzerine yazilmadi).
+  echo [OK] .env mevcut
 )
 
+if not exist "data" mkdir data
+
 echo.
-echo Bagimliliklar yukleniyor (npm install)...
+echo npm install...
 call npm install
 if errorlevel 1 (
-  echo [HATA] npm install basarisiz.
+  echo [HATA] npm install basarisiz
   exit /b 1
 )
 
 echo.
 echo [OK] Kurulum tamam.
-echo Sonraki adimlar:
-echo   1^) .env dosyasini doldurun  ^(KURULUM.md^)
-echo   2^) OBS'te WebSocket sunucusunu acin
-echo   3^) diagnose.bat calistirin
-echo   4^) start.bat ile baslatin
-echo.
+echo Sonraki:
+echo   1^) .env icinde PANEL_SECRET ^(min 16 karakter^)
+echo   2^) start.bat — panel + bot
+echo   3^) Tarayicide http://127.0.0.1:8787 — kimlik / MTProto oturum
+echo   4^) veya npm run auth
+echo   5^) diagnose.bat
 exit /b 0

@@ -1,20 +1,36 @@
 {
+  "panel": {
+    "host": "127.0.0.1",
+    "port": 8787
+  },
   "obs": {
     "host": "127.0.0.1",
     "port": 4455,
     "password": "",
-    "connectTimeoutMs": 5000
+    "connectTimeoutMs": 5000,
+    "sceneName": "SelenaLive",
+    "captureSourceName": "SelenaCapture"
+  },
+  "ffmpeg": {
+    "binary": "ffmpeg",
+    "videoBitrate": "2500k",
+    "audioBitrate": "160k",
+    "fps": 30,
+    "size": "1280x720",
+    "preset": "veryfast"
+  },
+  "broadcast": {
+    "engine": "obs",
+    "title": "Selena Canlı Yayın",
+    "captureMode": "monitor",
+    "monitorIndex": 0,
+    "windowTitle": "",
+    "directInputUrl": "",
+    "audioDevice": ""
   },
   "telegram": {
-    "rtmpServer": "",
-    "streamKey": "",
+    "peer": "",
     "botToken": "",
-    "chatId": "",
-    "notifyOnStart": true
-  },
-  "behavior": {
-    "autoStartObsStream": false,
-    "pollIntervalMs": 3000,
-    "maxPollSeconds": 120
+    "allowedUserIds": []
   }
 }

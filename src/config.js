@@ -1,11 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { ROOT } from "./paths.js";
 import { loadEnvFile } from "./load-env.js";
-import { validateRtmpServer, validateStreamKey } from "./rtmp.js";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const ROOT = path.resolve(__dirname, "..");
+import {
+  loadSecureCredentials,
+  publicCredentialStatus,
+  secureStoreExists,
+} from "./secure-store.js";
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
@@ -43,9 +44,15 @@ function envInt(name, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-/**
- * Load default + optional local.json + .env overrides.
- */
+function parseIdList(raw) {
+  return String(raw || "")
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => Number(s))
+    .filter((n) => Number.isFinite(n));
+}
+
 export function loadConfig(options = {}) {
   const root = options.root || ROOT;
   loadEnvFile(root);
@@ -53,9 +60,11 @@ export function loadConfig(options = {}) {
   const defaultPath = path.join(root, "config", "default.json");
   const localPath = path.join(root, "config", "local.json");
   let cfg = readJson(defaultPath);
-  if (fs.existsSync(localPath)) {
-    cfg = mergeDeep(cfg, readJson(localPath));
-  }
+  if (fs.existsSync(localPath)) cfg = mergeDeep(cfg, readJson(localPath));
+
+  cfg.panel.host = process.env.PANEL_HOST || cfg.panel.host;
+  cfg.panel.port = envInt("PANEL_PORT", cfg.panel.port);
+  cfg.panel.secret = process.env.PANEL_SECRET || "";
 
   cfg.obs.host = process.env.OBS_HOST || cfg.obs.host;
   cfg.obs.port = envInt("OBS_PORT", cfg.obs.port);
@@ -63,75 +72,104 @@ export function loadConfig(options = {}) {
     cfg.obs.password = process.env.OBS_PASSWORD;
   }
 
-  cfg.telegram.rtmpServer =
-    process.env.TELEGRAM_RTMP_SERVER || cfg.telegram.rtmpServer;
-  cfg.telegram.streamKey =
-    process.env.TELEGRAM_STREAM_KEY || cfg.telegram.streamKey;
+  cfg.ffmpeg.binary = process.env.FFMPEG_BINARY || cfg.ffmpeg.binary;
+  cfg.ffmpeg.videoBitrate =
+    process.env.FFMPEG_VIDEO_BITRATE || cfg.ffmpeg.videoBitrate;
+  cfg.ffmpeg.audioBitrate =
+    process.env.FFMPEG_AUDIO_BITRATE || cfg.ffmpeg.audioBitrate;
+
+  cfg.broadcast.engine =
+    process.env.BROADCAST_ENGINE || cfg.broadcast.engine;
+  cfg.broadcast.captureMode =
+    process.env.CAPTURE_MODE || cfg.broadcast.captureMode;
+  cfg.broadcast.monitorIndex = envInt(
+    "MONITOR_INDEX",
+    cfg.broadcast.monitorIndex
+  );
+  cfg.broadcast.windowTitle =
+    process.env.WINDOW_TITLE || cfg.broadcast.windowTitle;
+  cfg.broadcast.directInputUrl =
+    process.env.DIRECT_INPUT_URL || cfg.broadcast.directInputUrl;
+  cfg.broadcast.audioDevice =
+    process.env.AUDIO_DEVICE || cfg.broadcast.audioDevice;
+
   cfg.telegram.botToken =
     process.env.TELEGRAM_BOT_TOKEN || cfg.telegram.botToken;
-  cfg.telegram.chatId = process.env.TELEGRAM_CHAT_ID || cfg.telegram.chatId;
-
-  cfg.behavior.autoStartObsStream = envBool(
-    "AUTO_START_OBS_STREAM",
-    cfg.behavior.autoStartObsStream
+  cfg.telegram.peer = process.env.TELEGRAM_PEER || cfg.telegram.peer;
+  cfg.telegram.allowedUserIds = parseIdList(
+    process.env.TELEGRAM_ALLOWED_USER_IDS
   );
+  cfg.telegram.apiId = process.env.TELEGRAM_API_ID
+    ? Number(process.env.TELEGRAM_API_ID)
+    : null;
+  cfg.telegram.apiHash = process.env.TELEGRAM_API_HASH || "";
+  cfg.telegram.session = process.env.TELEGRAM_SESSION || "";
+
+  // Encrypted store overlays env (session etc.)
+  if (cfg.panel.secret && secureStoreExists()) {
+    try {
+      const creds = loadSecureCredentials(cfg.panel.secret);
+      if (creds) {
+        if (creds.apiId) cfg.telegram.apiId = Number(creds.apiId);
+        if (creds.apiHash) cfg.telegram.apiHash = creds.apiHash;
+        if (creds.session) cfg.telegram.session = creds.session;
+        if (creds.botToken) cfg.telegram.botToken = creds.botToken;
+        if (creds.peer) cfg.telegram.peer = creds.peer;
+        if (Array.isArray(creds.allowedUserIds) && creds.allowedUserIds.length) {
+          cfg.telegram.allowedUserIds = creds.allowedUserIds;
+        }
+        cfg._credentialStatus = publicCredentialStatus(creds);
+      }
+    } catch (err) {
+      cfg._credentialError = err.message;
+    }
+  } else {
+    cfg._credentialStatus = publicCredentialStatus(
+      cfg.telegram.session || cfg.telegram.apiId
+        ? {
+            apiId: cfg.telegram.apiId,
+            apiHash: cfg.telegram.apiHash,
+            session: cfg.telegram.session,
+            botToken: cfg.telegram.botToken,
+            peer: cfg.telegram.peer,
+          }
+        : null
+    );
+  }
 
   return cfg;
 }
 
-/**
- * Validate config for runtime use. Returns { ok, errors[], warnings[] }.
- */
-export function validateConfig(cfg, { requireRtmp = false, requireBot = false } = {}) {
+export function validateRuntimeConfig(cfg) {
   const errors = [];
   const warnings = [];
 
-  if (!cfg?.obs?.host) errors.push("OBS host boş olamaz.");
-  const port = Number(cfg?.obs?.port);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    errors.push(`OBS port geçersiz: ${cfg?.obs?.port}`);
+  if (!cfg.panel.secret || cfg.panel.secret.length < 16) {
+    errors.push("PANEL_SECRET en az 16 karakter olmalı (.env).");
   }
-  if (!cfg.obs.password) {
+  if (!cfg.telegram.botToken) {
+    warnings.push("TELEGRAM_BOT_TOKEN yok — bot butonları çalışmaz.");
+  }
+  if (!cfg.telegram.apiId || !cfg.telegram.apiHash) {
     warnings.push(
-      "OBS şifresi boş. Yerel kullanımda sorun olmayabilir; OBS'te şifre varsa .env içine yazın."
+      "TELEGRAM_API_ID / TELEGRAM_API_HASH yok — MTProto yayın oluşturma çalışmaz."
     );
   }
-
-  const server = String(cfg.telegram.rtmpServer || "").trim();
-  const key = String(cfg.telegram.streamKey || "").trim();
-
-  if (requireRtmp || server || key) {
-    const serverCheck = validateRtmpServer(server);
-    if (!serverCheck.ok) errors.push(serverCheck.error);
-    const keyCheck = validateStreamKey(key);
-    if (!keyCheck.ok) errors.push(keyCheck.error);
-  } else {
+  if (!cfg.telegram.session) {
     warnings.push(
-      "Telegram RTMP bilgisi henüz yok. OBS'te elle yapılandıracaksanız sorun değil; otomatik kontrol için .env doldurun."
+      "TELEGRAM_SESSION yok — panel veya npm run auth ile oturum açın."
     );
   }
-
-  const token = String(cfg.telegram.botToken || "").trim();
-  const chatId = String(cfg.telegram.chatId || "").trim();
-  if (requireBot || token || chatId) {
-    if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) {
-      errors.push(
-        "TELEGRAM_BOT_TOKEN formatı geçersiz (beklenen: 123456:ABC-...)."
-      );
-    }
-    if (!chatId) errors.push("TELEGRAM_CHAT_ID boş olamaz.");
-  } else {
-    warnings.push(
-      "Telegram bot bildirimi kapalı (token/chat id yok). Yalnızca OBS/RTMP yardımcı olarak çalışır."
-    );
+  if (!cfg.telegram.peer) {
+    warnings.push("TELEGRAM_PEER yok — yayın hedefi kanal/grup ayarlanmalı.");
   }
-
+  if (!["obs", "ffmpeg"].includes(cfg.broadcast.engine)) {
+    errors.push("BROADCAST_ENGINE obs veya ffmpeg olmalı.");
+  }
+  if (!["monitor", "window", "url"].includes(cfg.broadcast.captureMode)) {
+    errors.push("CAPTURE_MODE monitor|window|url olmalı.");
+  }
   return { ok: errors.length === 0, errors, warnings };
 }
 
-export function maskSecret(value, keep = 4) {
-  const s = String(value || "");
-  if (!s) return "(boş)";
-  if (s.length <= keep) return "*".repeat(s.length);
-  return `${"*".repeat(Math.max(4, s.length - keep))}${s.slice(-keep)}`;
-}
+export { ROOT };

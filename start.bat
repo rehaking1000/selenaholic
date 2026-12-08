@@ -1,42 +1,36 @@
 @echo off
 setlocal EnableExtensions
 chcp 65001 >nul
-title Selena OBS-Telegram Baslat
+title Selena Live Baslat
 
 cd /d "%~dp0"
 
-echo ============================================
-echo  Selena OBS ^<-^> Telegram  —  start.bat
-echo ============================================
-echo.
-
 where node >nul 2>&1
 if errorlevel 1 (
-  echo [HATA] Node.js yok. Once setup.bat calistirin.
+  echo [HATA] Node.js yok. setup.bat calistirin.
   exit /b 1
 )
 
-if not exist "node_modules\obs-websocket-js" (
-  echo [UYARI] Bagimliliklar eksik. setup.bat calistiriliyor...
+if not exist "node_modules\telegraf" (
+  echo Bagimliliklar eksik — setup.bat...
   call "%~dp0setup.bat"
   if errorlevel 1 exit /b 1
 )
 
 if not exist ".env" (
-  echo [UYARI] .env yok. setup.bat ile olusturun ve degerleri doldurun.
+  echo [HATA] .env yok. setup.bat calistirin ve PANEL_SECRET girin.
+  exit /b 1
 )
 
-echo OBS'e baglaniliyor...
-echo Ipucu: RTMP'yi OBS'e yazmak icin:  start.bat --apply-rtmp
-echo Ipucu: Yayini baslatmak icin:       start.bat --start
+echo Panel + bot baslatiliyor...
+echo Tarayici: http://127.0.0.1:8787/
 echo.
-
-node src\index.js %*
+start "" "http://127.0.0.1:8787/"
+node src\app.js %*
 set ERR=%ERRORLEVEL%
 echo.
 if not "%ERR%"=="0" (
-  echo [HATA] Cikis kodu %ERR%. Ayrinti icin diagnose.bat calistirin.
+  echo [HATA] Cikis %ERR%. diagnose.bat calistirin.
   exit /b %ERR%
 )
-echo [OK] Tamamlandi.
 exit /b 0

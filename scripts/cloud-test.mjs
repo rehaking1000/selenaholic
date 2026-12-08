@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Cloud-safe automated verification suite.
- * Does NOT claim OBS or Telegram live streaming was verified.
- */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,22 +7,21 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const reportPath = "/opt/cursor/artifacts/cloud-test-report.json";
 
-function run(cmd, args, opts = {}) {
+function run(cmd, args) {
   return new Promise((resolve) => {
     const child = spawn(cmd, args, {
       cwd: root,
       env: process.env,
       stdio: ["ignore", "pipe", "pipe"],
-      ...opts,
     });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (d) => {
-      stdout += d.toString();
+      stdout += d;
       process.stdout.write(d);
     });
     child.stderr.on("data", (d) => {
-      stderr += d.toString();
+      stderr += d;
       process.stderr.write(d);
     });
     child.on("close", (code) => resolve({ code, stdout, stderr }));
@@ -34,59 +29,67 @@ function run(cmd, args, opts = {}) {
 }
 
 async function main() {
+  // Ensure diagnose can validate PANEL_SECRET in cloud without user .env
+  const envPath = path.join(root, ".env");
+  if (!fs.existsSync(envPath)) {
+    fs.writeFileSync(
+      envPath,
+      "PANEL_SECRET=cloud-test-secret-key-ok\nPANEL_HOST=127.0.0.1\nPANEL_PORT=8787\nBROADCAST_ENGINE=ffmpeg\nCAPTURE_MODE=url\nDIRECT_INPUT_URL=https://example.com/x.mp4\n",
+      "utf8"
+    );
+  }
+
   const report = {
     generatedAt: new Date().toISOString(),
     platform: `${process.platform}/${process.arch}`,
     node: process.version,
+    kind: "automated-unit-and-smoke",
     claims: {
       localObsVerified: false,
       telegramLiveStreamVerified: false,
       note:
-        "Yalnızca birim/paket testleri çalıştı. OBS ve Telegram canlı yayın Windows'ta doğrulanmalı.",
+        "Otomatik testler birim/smoke düzeyindedir. Gerçek OBS/Telegram yayın entegrasyonu WINDOWS-TESTLERI.md kapsamındadır.",
     },
     steps: [],
   };
 
+  const unitFiles = fs
+    .readdirSync(path.join(root, "tests", "unit"))
+    .filter((f) => f.endsWith(".test.js"))
+    .map((f) => path.join("tests", "unit", f));
+
   const steps = [
+    { name: "unit-tests", args: ["--test", ...unitFiles] },
     {
-      name: "unit-tests",
-      run: () => run("node", ["--test", "tests/rtmp.test.js", "tests/config.test.js", "tests/obs-client.test.js", "tests/telegram.test.js", "tests/bat-files.test.js"]),
+      name: "syntax-check",
+      args: [
+        "--check",
+        "src/app.js",
+        "src/broadcast/manager.js",
+        "src/mtproto/client.js",
+        "src/ffmpeg/streamer.js",
+        "src/obs/capture.js",
+        "src/bot/telegram-bot.js",
+        "src/panel/server.js",
+        "src/secure-store.js",
+      ],
     },
-    {
-      name: "diagnose-cloud",
-      run: () => run("node", ["src/diagnose.js"]),
-    },
-    {
-      name: "syntax-check-src",
-      run: async () => {
-        const files = fs
-          .readdirSync(path.join(root, "src"))
-          .filter((f) => f.endsWith(".js"))
-          .map((f) => path.join("src", f));
-        return run("node", ["--check", ...files]);
-      },
-    },
+    { name: "diagnose-cloud", args: ["src/diagnose.js"] },
   ];
 
   let failed = false;
   for (const step of steps) {
     console.log(`\n===== ${step.name} =====`);
-    const result = await step.run();
-    report.steps.push({
-      name: step.name,
-      exitCode: result.code,
-      ok: result.code === 0,
-    });
+    const result = await run("node", step.args);
+    report.steps.push({ name: step.name, exitCode: result.code, ok: result.code === 0 });
     if (result.code !== 0) failed = true;
   }
 
   report.ok = !failed;
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
-  console.log(`\nRapor yazıldı: ${reportPath}`);
-  console.log(
-    "KANIT YOK: localObsVerified=false, telegramLiveStreamVerified=false"
-  );
+  console.log(`\nRapor: ${reportPath}`);
+  console.log("KANIT YOK: localObsVerified=false, telegramLiveStreamVerified=false");
   process.exit(failed ? 1 : 0);
 }
 

@@ -1,52 +1,53 @@
-# Windows’ta yapılması gereken entegrasyon testleri
+# Windows entegrasyon testleri (manuel / gerçek)
 
-Aşağıdaki maddeler **Cursor Cloud’da otomatik olarak doğrulanamaz**. Bunları kendi Windows bilgisayarınızda işaretleyin.
+Bu maddeler **otomatik cloud testlerinin yerine geçmez**. Cloud’da OBS ve Telegram canlı ingest **doğrulanmamıştır**.
 
-## Ortam
+## Önkoşullar
 
-- [ ] Node.js 18+ kurulu (`node -v`)
-- [ ] `setup.bat` hatasız tamamlandı
-- [ ] `.env` dolduruldu (OBS + isteğe bağlı Telegram alanları)
-- [ ] OBS Studio 28+ kurulu ve açılıyor
+- [ ] `setup.bat` + `PANEL_SECRET`
+- [ ] MTProto oturum (panel veya `npm run auth`)
+- [ ] Bot token + izinli kullanıcı id
+- [ ] Peer kanal/grup (yayın yetkisi)
+- [ ] OBS WebSocket açık **veya** FFmpeg PATH’te
 
-## OBS WebSocket
+## MTProto livestream
 
-- [ ] OBS → Araçlar → WebSocket Sunucu Ayarları → etkin
-- [ ] Port `.env` ile aynı (varsayılan 4455)
-- [ ] Şifre varsa `OBS_PASSWORD` doğru
-- [ ] `diagnose.bat` → TCP ve OBS WebSocket **OK**
-- [ ] `diagnose.bat` sahne listesini ve OBS sürümünü gösteriyor
+- [ ] Panel/bot ile start → `CreateGroupCall` hatasız
+- [ ] RTMP url/key üretildi (panel snapshot’ta maskeli görünür)
+- [ ] İzleme linki üretildi / kanal linki düştü
 
-## Telegram RTMP (canlı yayın)
+## OBS yolu
 
-- [ ] Telegram Masaüstü’nden Server URL + Stream Key alındı
-- [ ] `.env` içinde `TELEGRAM_RTMP_SERVER` / `TELEGRAM_STREAM_KEY` dolu
-- [ ] `start.bat --apply-rtmp` OBS Custom yayın ayarını güncelliyor **veya** OBS’te elle Custom RTMP girildi
-- [ ] OBS’te bir sahne/kaynak var (ekran, kamera, vb.)
-- [ ] OBS **Yayını Başlat** sonrası Telegram önizlemesi geliyor
-- [ ] Telegram’da **Yayını Başlat** ile izleyiciler görüyor
-- [ ] Ses + görüntü senkron ve kabul edilebilir kalitede
+- [ ] `SelenaLive` sahnesi + monitor/window capture oluştu
+- [ ] OBS yayın durumu aktif
+- [ ] Telegram’da video+ses görünüyor
 
-## İsteğe bağlı bot bildirimi
+## FFmpeg yolu
 
-- [ ] BotFather token + chat id `.env` içinde
-- [ ] `diagnose.bat` → Bot getMe **OK**
-- [ ] `start.bat --notify` mesajı sohbete düşüyor
-- [ ] (İsteğe bağlı) `--start` ile yayına geçince bildirim geliyor
+- [ ] Motor=FFmpeg ile start
+- [ ] `ffmpeg` süreci çalışıyor (`diagnose` / Görev Yöneticisi)
+- [ ] Telegram’da video+ses görünüyor
+- [ ] URL modu: `DIRECT_INPUT_URL` ile dosya/HTTP girdi akıyor
 
-## Negatif / güvenlik kontrolleri
+## Bot butonları
 
-- [ ] Yanlış OBS şifresinde anlamlı hata mesajı
-- [ ] Boş/yanlış RTMP anahtarında yayın başarısız oluyor (yanlışlıkla başka yere gitmiyor)
-- [ ] `.env` paylaşılmıyor; stream key sızıntısında Telegram’dan yenilendi
+- [ ] «OBS ile Başlat» gerçekten yayını başlatıyor
+- [ ] «FFmpeg ile Başlat» gerçekten yayını başlatıyor
+- [ ] «Yayını Durdur» OBS/FFmpeg + GroupCall’i kapatıyor
+- [ ] «İzleme Linki» doğru URL veriyor
 
-## Kanıt kaydı (sizin doldurmanız için)
+## Kontrol paneli
 
-| Test | Tarih | Sonuç | Not |
-|------|-------|-------|-----|
-| diagnose.bat | | | |
-| OBS WebSocket | | | |
-| Telegram canlı yayın | | | |
-| Bot bildirimi | | | |
+- [ ] `http://127.0.0.1:8787` açılıyor
+- [ ] Kimlik bilgisi kaydı `credentials.enc` oluşturuyor
+- [ ] Uzak IP’den erişim reddediliyor
 
-> Cloud ajanı bu tabloyu sizin yerinize doldurmuş **sayılamaz**. Yerel OBS veya Telegram streaming’in doğrulandığı **iddia edilemez** ta ki siz kanıt üretene kadar (ekran görüntüsü, diagnose çıktısı, yayın linki).
+## Kanıt kaydı
+
+| Test | Tarih | Sonuç | Kanıt |
+|------|-------|-------|-------|
+| MTProto create | | | |
+| OBS A/V | | | |
+| FFmpeg A/V | | | |
+| Bot start/stop | | | |
+| İzleme linki | | | |
