@@ -1,79 +1,73 @@
-# Selena Telegram Canlı Yayın — Türkçe Kurulum
+# Selena Telegram Canlı Yayın — Türkçe Kurulum (güncel)
 
-Bu paket **tam işlevli** bir canlı yayın yönetim sistemidir:
+Bu paket Windows’ta MTProto RTMP livestream + OBS/FFmpeg yayın yönetir.  
+**Mevcut selenaholic website `main` dalına birleştirilmez.**
 
-1. **MTProto** ile Telegram RTMP livestream oluşturma (`getGroupCallStreamRtmpUrl` + `createGroupCall rtmp_stream`)
-2. **OBS** ekran/pencere yakalama + RTMP yayın
-3. **FFmpeg** ile doğrudan RTMP A/V iletimi (ekran / pencere / URL)
-4. **Telegram bot butonları** ile gerçek start/stop
-5. **Otomatik izleme linki** (`exportGroupCallInvite` veya kanal linki)
-6. **Windows yerel kontrol paneli** (`http://127.0.0.1:8787`)
-7. **Şifreli yerel kimlik bilgisi** (`data/credentials.enc` + `PANEL_SECRET`)
+## Güvenlik özeti
 
-> Cursor Cloud yerel OBS’inize bağlanamaz. Gerçek yayın Windows’ta doğrulanır.
+- Bot **fail-closed**: `TELEGRAM_ALLOWED_USER_IDS` boşsa kimse komut çalıştıramaz.
+- Panel **PANEL_SECRET** oturumu + Origin/`Sec-Fetch-Site` koruması.
+- Ekran/pencere yakalama için **önizleme + zorunlu onay** olmadan LIVE yok.
+- FFmpeg’te sessiz `anullsrc` **yasak**; gerçek `AUDIO_DEVICE` gerekir.
+- OBS’te zaten açık yayına dokunulmaz; yalnızca bu uygulamanın başlattığı yayın durdurulur.
+- Canvas: **1920×1080** sığdırma.
+- Yedek izleme linki: `https://t.me/SelenaCanliTV?livestream`
 
-## 1. Kurulum (Windows)
+## 1. Kurulum
 
-1. ZIP’i bir klasöre çıkarın.
-2. [Node.js 18+](https://nodejs.org/) kurun.
-3. FFmpeg motoru kullanacaksanız [FFmpeg](https://ffmpeg.org/download.html) PATH’e ekleyin.
-4. OBS Studio 28+ kurun; **Araçlar → WebSocket Sunucu Ayarları** etkin.
-5. `setup.bat` çalıştırın.
-6. `.env` dosyasını açın:
-   - `PANEL_SECRET` → en az 16 karakter (zorunlu)
-   - İsteğe bağlı bot token / API alanları (panelden de girilir)
-7. `start.bat` → panel tarayıcıda açılır.
+1. ZIP’i çıkarın (website klasörüne karıştırmayın).
+2. Node.js 18+ kurun.
+3. OBS 28+ (WebSocket açık) ve/veya FFmpeg PATH’te.
+4. `setup.bat`
+5. `.env` düzenleyin:
 
-## 2. Kimlik bilgileri
+```env
+PANEL_SECRET=en-az-16-karakter-gizli
+TELEGRAM_BOT_TOKEN=...
+TELEGRAM_ALLOWED_USER_IDS=123456789
+TELEGRAM_API_ID=...
+TELEGRAM_API_HASH=...
+TELEGRAM_PEER=@SelenaCanliTV
+AUDIO_DEVICE=Stereo Mix
+```
 
-### A) Kontrol paneli (önerilen)
+6. `start.bat` → `http://127.0.0.1:8787` → PANEL_SECRET ile giriş.
 
-1. `http://127.0.0.1:8787`
-2. **Güvenli kimlik bilgileri**: API ID/Hash ([my.telegram.org](https://my.telegram.org)), bot token, peer (`@kanal`)
-3. **MTProto oturum**: telefon → kod → (2FA) → kaydet
-4. Veya CLI: `npm run auth`
+## 2. İlk yayın (zorunlu sıra)
 
-### B) Bot
+1. Panelde kaynak seçin (monitör / pencere / URL).
+2. FFmpeg kullanıyorsanız ses cihazını yazın.
+3. **Önizleme Oluştur** → içeriği kontrol edin.
+4. **Yakalamayı Onayla**.
+5. **Yayını Başlat (LIVE)** — encoder doğrulanmadan LIVE yazılmaz.
+6. İzleme: panel linki veya https://t.me/SelenaCanliTV?livestream
+7. Durdur: panel / bot / **`stop.bat`**
 
-1. [@BotFather](https://t.me/BotFather) ile bot oluşturun.
-2. Token’ı panele / `.env` içine yazın.
-3. `TELEGRAM_ALLOWED_USER_IDS` ile kendinizi kısıtlayın (önerilir).
+## 3. Betikler
 
-### C) Peer
-
-Kanal veya grup sahibi/admin olmalısınız. Örnek: `@selenasocial` veya `-100…`
-
-## 3. Yayın başlatma (otomatik akış)
-
-Panel veya bot **Yayını Başlat** dediğinde sistem:
-
-1. MTProto `GetGroupCallStreamRtmpUrl` → server + key
-2. MTProto `CreateGroupCall` (`rtmpStream: true`)
-3. İzleme linki üretir
-4. Motor:
-   - **OBS**: monitor/window capture kaynağı oluşturur, Custom RTMP yazar, `StartStream`
-   - **FFmpeg**: `gdigrab` / URL → `libx264`+`aac` → `rtmps://…/s/<key>`
-5. Bot/panel izleme linkini gösterir
-
-**Durdur**: FFmpeg/OBS durur + MTProto `DiscardGroupCall`
-
-## 4. Betikler
-
-| Dosya | İşlev |
+| Dosya | Görev |
 |-------|--------|
-| `setup.bat` | Bağımlılık + `.env` |
-| `start.bat` | Panel + bot (`src/app.js`) |
-| `diagnose.bat` | Ortam tanısı |
-| `panel.bat` | Panel URL’sini açar |
+| `setup.bat` | Kurulum |
+| `start.bat` | Panel + bot |
+| `stop.bat` | Sahiplenilen yayını güvenli durdur + MTProto cleanup |
+| `diagnose.bat` | Tanı |
+| `panel.bat` | Panel URL |
 
-## 5. Güvenlik
+## 4. Bot
 
-- `.env` ve `data/credentials.enc` git’e girmez
-- Panel yalnızca `127.0.0.1`
-- Stream key loglarda maskelenir
-- Key sızarsa panelden revoke ile yeni key alın (start’ta `revoke` seçeneği / yeniden oluşturma)
+Allowlist **zorunlu**. Boş bırakılırsa bot her isteği reddeder.
+
+## 5. Sorun giderme
+
+| Belirti | Çözüm |
+|---------|--------|
+| Bot “fail-closed” | `TELEGRAM_ALLOWED_USER_IDS` ekleyin |
+| Önizleme/onay hatası | Panelden Preview → Approve |
+| FFmpeg AUDIO_DEVICE | Gerçek dshow cihaz adı |
+| OBS zaten yayın yapıyor | Elle durdurun; Selena ilgisiz yayına dokunmaz |
+| stop.bat login hatası | `start.bat` açık + doğru PANEL_SECRET |
 
 ## 6. Test ayrımı
 
-- **Otomatik (cloud):** `npm run test:cloud` — birim + paket; canlı yayın iddia etmez
-- **Entegrasyon (Windows):** `WINDOWS-TESTLERI.md` / `TEST-MATRISI.md`
+- Cloud: birim/smoke (`npm run test:cloud`) — gerçek OBS/Telegram ingest iddia etmez.
+- Windows: `WINDOWS-TESTLERI.md`

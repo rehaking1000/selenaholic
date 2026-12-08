@@ -140,10 +140,12 @@ export async function exportViewingLink(client, call) {
   }
 }
 
-export async function buildChannelFallbackLink(client, peer) {
-  const entity = await client.getEntity(peer);
-  if (entity?.username) return `https://t.me/${entity.username}`;
-  return null;
+/** Canonical public viewing fallback requested by the operator. */
+export const PUBLIC_FALLBACK_VIEWING_LINK =
+  "https://t.me/SelenaCanliTV?livestream";
+
+export async function buildChannelFallbackLink(_client, _peer) {
+  return PUBLIC_FALLBACK_VIEWING_LINK;
 }
 
 export async function discardLivestream(client, call) {

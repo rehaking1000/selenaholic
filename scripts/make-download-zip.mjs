@@ -12,6 +12,7 @@ const outZip = path.join(outDir, `selenaholic-telegram-live-windows-${stamp}.zip
 const include = [
   "setup.bat",
   "start.bat",
+  "stop.bat",
   "diagnose.bat",
   "panel.bat",
   "package.json",

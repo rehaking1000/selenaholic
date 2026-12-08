@@ -2,6 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { BroadcastManager } from "../../src/broadcast/manager.js";
+import { CaptureApprovalGate } from "../../src/broadcast/approval.js";
+import { PUBLIC_FALLBACK_VIEWING_LINK } from "../../src/mtproto/client.js";
 
 class FakeStreamer extends EventEmitter {
   constructor() {
@@ -17,6 +19,10 @@ class FakeStreamer extends EventEmitter {
     this.lastUrl = publishUrl;
     return { ok: true, pid: 7, engine: "ffmpeg" };
   }
+  async waitUntilHealthy() {
+    if (!this._running) throw new Error("not healthy");
+    return { ok: true };
+  }
   async stop() {
     this._running = false;
     return { ok: true };
@@ -26,92 +32,125 @@ class FakeStreamer extends EventEmitter {
   }
 }
 
-describe("BroadcastManager", () => {
-  it("runs full start/stop with injected MTProto + ffmpeg", async () => {
+describe("BroadcastManager hardened", () => {
+  it("requires approval for monitor capture and verifies before LIVE", async () => {
     const streamer = new FakeStreamer();
     const discarded = [];
+    const gate = new CaptureApprovalGate();
     const manager = new BroadcastManager({
       cfg: {
         broadcast: {
           engine: "ffmpeg",
-          title: "Test Yayını",
-          captureMode: "url",
-          directInputUrl: "https://example.com/a.mp4",
+          title: "Test",
+          captureMode: "monitor",
+          monitorIndex: 0,
+          audioDevice: "Mic",
         },
-        ffmpeg: { binary: "ffmpeg" },
-        telegram: {
-          apiId: 1,
-          apiHash: "hash",
-          session: "sess",
-          peer: "@selena",
-        },
-        obs: { host: "127.0.0.1", port: 4455 },
+        ffmpeg: { binary: "ffmpeg", size: "1920x1080" },
+        telegram: { apiId: 1, apiHash: "h", session: "s", peer: "@SelenaCanliTV" },
+        obs: { host: "127.0.0.1", port: 4455, sceneName: "SelenaLive" },
       },
       streamer,
-      mtprotoFactory: () => ({
-        connected: false,
-        async connect() {
-          this.connected = true;
-        },
-      }),
+      approvalGate: gate,
+      mtprotoFactory: () => ({ connected: true, connect: async () => {} }),
       prepareLivestream: async () => ({
         rtmp: {
           url: "rtmps://dc4-1.rtmp.t.me/s/",
-          key: "SECRETKEY999",
-          publishUrl: "rtmps://dc4-1.rtmp.t.me/s/SECRETKEY999",
+          key: "SECRET",
+          publishUrl: "rtmps://dc4-1.rtmp.t.me/s/SECRET",
         },
         call: { id: 1n, accessHash: 2n },
-        viewingLink: "https://t.me/selena?voicechat",
-        title: "Test Yayını",
+        viewingLink: null,
+        title: "Test",
       }),
-      discardFn: async (_c, call) => {
-        discarded.push(call.id);
-      },
+      discardFn: async (_c, call) => discarded.push(call.id),
+      verifyLive: async () => ({ ok: true, method: "test" }),
     });
 
-    const live = await manager.start({ engine: "ffmpeg" });
-    assert.equal(live.status, "live");
-    assert.equal(live.viewingLink, "https://t.me/selena?voicechat");
-    assert.equal(streamer.running, true);
-    assert.match(streamer.lastUrl, /SECRETKEY999/);
+    await assert.rejects(() => manager.start({ engine: "ffmpeg" }), /önizleme|onay/i);
 
-    const stopped = await manager.stop();
-    assert.equal(stopped.status, "idle");
-    assert.equal(streamer.running, false);
-    assert.deepEqual(discarded, [1n]);
+    const preview = manager.createCapturePreview({ engine: "ffmpeg" });
+    manager.approveCapture(preview.token);
+    const live = await manager.start({
+      engine: "ffmpeg",
+      approvalToken: preview.token,
+    });
+    assert.equal(live.status, "live");
+    assert.equal(live.mediaVerified, true);
+    assert.equal(live.viewingLink, PUBLIC_FALLBACK_VIEWING_LINK);
+    assert.equal(streamer.running, true);
+
+    // Simulate ffmpeg crash cleanup
+    streamer._running = false;
+    streamer.emit("exit", { code: 1 });
+    await new Promise((r) => setTimeout(r, 20));
+    await manager.stop();
+    assert.equal(manager.state.status, "idle");
   });
 
-  it("starts OBS engine via injected obsStart", async () => {
-    const calls = [];
+  it("does not mark LIVE when verification fails and rolls back call", async () => {
+    const discarded = [];
+    const streamer = new FakeStreamer();
+    const gate = new CaptureApprovalGate();
     const manager = new BroadcastManager({
       cfg: {
-        broadcast: { engine: "obs", title: "OBS", captureMode: "monitor" },
-        telegram: { apiId: 1, apiHash: "h", session: "s", peer: "@x" },
-        obs: { host: "127.0.0.1", port: 4455 },
+        broadcast: { engine: "ffmpeg", captureMode: "url", directInputUrl: "https://x" },
         ffmpeg: {},
+        telegram: { apiId: 1, apiHash: "h", session: "s", peer: "@x" },
+        obs: {},
       },
-      mtprotoFactory: () => ({
-        connected: true,
-        async connect() {},
-      }),
+      streamer,
+      approvalGate: gate,
+      mtprotoFactory: () => ({ connected: true, connect: async () => {} }),
       prepareLivestream: async () => ({
         rtmp: { url: "rtmps://dc4-1.rtmp.t.me/s/", key: "K", publishUrl: "rtmps://dc4-1.rtmp.t.me/s/K" },
         call: { id: 9n, accessHash: 8n },
         viewingLink: "https://t.me/x",
-        title: "OBS",
+        title: "T",
       }),
-      obsStart: async (_cfg, rtmp) => {
-        calls.push(rtmp.key);
-        return { ok: true, engine: "obs", status: { active: true } };
-      },
-      obsStop: async () => ({ ok: true }),
-      discardFn: async () => {},
-      streamer: new FakeStreamer(),
+      discardFn: async (_c, call) => discarded.push(String(call.id)),
+      verifyLive: async () => ({ ok: false, error: "no media" }),
     });
 
-    const live = await manager.start({ engine: "obs" });
-    assert.equal(live.status, "live");
-    assert.deepEqual(calls, ["K"]);
-    await manager.stop();
+    await assert.rejects(
+      () => manager.start({ engine: "ffmpeg" }),
+      /no media|doğrulanamadı/i
+    );
+    assert.deepEqual(discarded, ["9"]);
+    assert.equal(manager.state.status, "error");
+    assert.equal(streamer.running, false);
+  });
+
+  it("refuses to stop unrelated OBS stream when not owned", async () => {
+    const stops = [];
+    const manager = new BroadcastManager({
+      cfg: {
+        broadcast: { engine: "obs", captureMode: "url", directInputUrl: "https://x" },
+        telegram: { apiId: 1, apiHash: "h", session: "s", peer: "@x" },
+        obs: {},
+        ffmpeg: {},
+      },
+      streamer: new FakeStreamer(),
+      mtprotoFactory: () => ({ connected: true, connect: async () => {} }),
+      prepareLivestream: async () => ({
+        rtmp: { url: "rtmps://a/s/", key: "K", publishUrl: "rtmps://a/s/K" },
+        call: { id: 1n, accessHash: 2n },
+        viewingLink: PUBLIC_FALLBACK_VIEWING_LINK,
+      }),
+      obsStart: async () => ({
+        ok: false,
+        error: "OBS zaten yayın yapıyor",
+        ownedStream: false,
+      }),
+      obsStop: async (_c, opts) => {
+        stops.push(opts);
+        return { ok: true, skipped: !opts.ownedStream };
+      },
+      discardFn: async () => {},
+      verifyLive: async () => ({ ok: true }),
+    });
+
+    await assert.rejects(() => manager.start({ engine: "obs" }), /OBS/);
+    assert.equal(stops.length, 0);
   });
 });

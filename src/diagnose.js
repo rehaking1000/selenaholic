@@ -42,6 +42,7 @@ async function main() {
   const required = [
     "setup.bat",
     "start.bat",
+    "stop.bat",
     "diagnose.bat",
     "panel.bat",
     "package.json",

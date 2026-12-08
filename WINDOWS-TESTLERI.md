@@ -6,48 +6,42 @@ Bu maddeler **otomatik cloud testlerinin yerine geçmez**. Cloud’da OBS ve Tel
 
 - [ ] `setup.bat` + `PANEL_SECRET`
 - [ ] MTProto oturum (panel veya `npm run auth`)
-- [ ] Bot token + izinli kullanıcı id
+- [ ] Bot token + **boş olmayan** `TELEGRAM_ALLOWED_USER_IDS` (fail-closed)
 - [ ] Peer kanal/grup (yayın yetkisi)
-- [ ] OBS WebSocket açık **veya** FFmpeg PATH’te
+- [ ] OBS WebSocket açık **veya** FFmpeg PATH’te + `AUDIO_DEVICE`
+- [ ] Panel girişi + kaynak **önizleme/onay** olmadan start reddedilmeli
 
 ## MTProto livestream
 
 - [ ] Panel/bot ile start → `CreateGroupCall` hatasız
 - [ ] RTMP url/key üretildi (panel snapshot’ta maskeli görünür)
-- [ ] İzleme linki üretildi / kanal linki düştü
+- [ ] İzleme linki: export veya `https://t.me/SelenaCanliTV?livestream`
 
 ## OBS yolu
 
-- [ ] `SelenaLive` sahnesi + monitor/window capture oluştu
-- [ ] OBS yayın durumu aktif
-- [ ] Telegram’da video+ses görünüyor
+- [ ] Zaten açık yabancı yayına start reddedilir
+- [ ] `SelenaLive` + 1920x1080 sığdırma
+- [ ] Yalnızca sahiplenilen yayın `stop.bat`/panel ile durur
 
 ## FFmpeg yolu
 
-- [ ] Motor=FFmpeg ile start
-- [ ] `ffmpeg` süreci çalışıyor (`diagnose` / Görev Yöneticisi)
-- [ ] Telegram’da video+ses görünüyor
-- [ ] URL modu: `DIRECT_INPUT_URL` ile dosya/HTTP girdi akıyor
+- [ ] `AUDIO_DEVICE` yoksa start hata verir (sessiz yok)
+- [ ] 1920x1080 scale/pad
+- [ ] Süreç çökerse MTProto cleanup çalışır
 
-## Bot butonları
+## Bot / panel
 
-- [ ] «OBS ile Başlat» gerçekten yayını başlatıyor
-- [ ] «FFmpeg ile Başlat» gerçekten yayını başlatıyor
-- [ ] «Yayını Durdur» OBS/FFmpeg + GroupCall’i kapatıyor
-- [ ] «İzleme Linki» doğru URL veriyor
-
-## Kontrol paneli
-
-- [ ] `http://127.0.0.1:8787` açılıyor
-- [ ] Kimlik bilgisi kaydı `credentials.enc` oluşturuyor
-- [ ] Uzak IP’den erişim reddediliyor
+- [ ] Allowlist dışı kullanıcı reddedilir
+- [ ] Panel oturumsuz API 401
+- [ ] Cross-site Origin 403
+- [ ] Önizleme onayı olmadan monitor/window start yok
 
 ## Kanıt kaydı
 
 | Test | Tarih | Sonuç | Kanıt |
 |------|-------|-------|-------|
-| MTProto create | | | |
-| OBS A/V | | | |
-| FFmpeg A/V | | | |
-| Bot start/stop | | | |
-| İzleme linki | | | |
+| Fail-closed bot | | | |
+| Preview/onay | | | |
+| LIVE doğrulama | | | |
+| stop.bat | | | |
+| SelenaCanliTV link | | | |

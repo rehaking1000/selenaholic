@@ -34,7 +34,18 @@ async function main() {
   if (!fs.existsSync(envPath)) {
     fs.writeFileSync(
       envPath,
-      "PANEL_SECRET=cloud-test-secret-key-ok\nPANEL_HOST=127.0.0.1\nPANEL_PORT=8787\nBROADCAST_ENGINE=ffmpeg\nCAPTURE_MODE=url\nDIRECT_INPUT_URL=https://example.com/x.mp4\n",
+      [
+        "PANEL_SECRET=cloud-test-secret-key-ok",
+        "PANEL_HOST=127.0.0.1",
+        "PANEL_PORT=8787",
+        "BROADCAST_ENGINE=ffmpeg",
+        "CAPTURE_MODE=url",
+        "DIRECT_INPUT_URL=https://example.com/x.mp4",
+        "TELEGRAM_ALLOWED_USER_IDS=1",
+        "TELEGRAM_PEER=@SelenaCanliTV",
+        "SELENA_ALLOW_SYNTHETIC_FFMPEG=1",
+        "",
+      ].join("\n"),
       "utf8"
     );
   }

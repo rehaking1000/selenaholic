@@ -13,99 +13,99 @@
       <div>
         <p class="brand">SELENA LIVE</p>
         <h1>Canlı Yayın Kontrol Paneli</h1>
-        <p class="sub">MTProto RTMP · OBS / FFmpeg · Yerel ve güvenli</p>
+        <p class="sub">1920×1080 · önizleme onayı · fail-closed bot · yerel oturum</p>
       </div>
       <div class="status-pill" id="statusPill">idle</div>
     </header>
 
-    <section class="grid">
+    <section id="loginGate" class="block">
+      <h2>Yerel giriş</h2>
+      <p class="hint">PANEL_SECRET ile oturum açın. API çağrıları çerez + origin koruması kullanır.</p>
+      <label>PANEL_SECRET
+        <input id="panelSecret" type="password" autocomplete="current-password" />
+      </label>
+      <button id="btnLogin" class="primary" type="button">Giriş</button>
+      <pre id="loginErr" class="snap"></pre>
+    </section>
+
+    <section id="appGate" class="grid" hidden>
       <article class="block">
-        <h2>Yayın</h2>
-        <p class="hint">Butonlar gerçek yayın başlatır/durdurur; yalnızca talimat göstermez.</p>
+        <h2>Kaynak & önizleme (zorunlu)</h2>
+        <p class="hint">Ekran/pencere yakalamadan önce önizleme oluşturup onaylamadan LIVE başlamaz.</p>
         <div class="row">
           <label>Motor
             <select id="engine">
-              <option value="obs">OBS (ekran/pencere yakalama)</option>
-              <option value="ffmpeg">FFmpeg (doğrudan RTMP)</option>
+              <option value="obs">OBS</option>
+              <option value="ffmpeg">FFmpeg</option>
             </select>
           </label>
-          <label>Başlık
-            <input id="title" type="text" placeholder="Selena Canlı Yayın" />
+          <label>Mod
+            <select id="captureMode">
+              <option value="monitor">Ekran</option>
+              <option value="window">Pencere</option>
+              <option value="url">URL / dosya</option>
+            </select>
           </label>
         </div>
+        <label>Kaynak listesi
+          <select id="sourceSelect"></select>
+        </label>
+        <label>Monitör index
+          <input id="monitorIndex" type="number" min="0" value="0" />
+        </label>
+        <label>Pencere başlığı
+          <input id="windowTitle" type="text" />
+        </label>
+        <label>FFmpeg ses cihazı (zorunlu — sessiz yasak)
+          <input id="audioDevice" type="text" placeholder="Örn. Stereo Mix / Mikrofon adı" />
+        </label>
+        <label>URL girdisi
+          <input id="directUrl" type="text" />
+        </label>
         <div class="actions">
-          <button id="btnStart" class="primary" type="button">Yayını Başlat</button>
+          <button id="btnSources" type="button">Kaynakları Yenile</button>
+          <button id="btnPreview" class="primary" type="button">Önizleme Oluştur</button>
+          <button id="btnApprove" type="button">Yakalamayı Onayla</button>
+        </div>
+        <pre id="previewBox" class="snap"></pre>
+      </article>
+
+      <article class="block">
+        <h2>Yayın</h2>
+        <label>Başlık
+          <input id="title" type="text" placeholder="Selena Canlı Yayın" />
+        </label>
+        <div class="actions">
+          <button id="btnStart" class="primary" type="button">Yayını Başlat (LIVE)</button>
           <button id="btnStop" class="danger" type="button">Yayını Durdur</button>
+          <button id="btnLogout" type="button">Çıkış</button>
         </div>
         <p id="viewLink" class="link"></p>
         <pre id="snap" class="snap"></pre>
       </article>
 
       <article class="block">
-        <h2>Yakalama</h2>
+        <h2>Güvenli kimlik</h2>
         <div class="row">
-          <label>Mod
-            <select id="captureMode">
-              <option value="monitor">Ekran (monitor)</option>
-              <option value="window">Pencere</option>
-              <option value="url">FFmpeg URL / dosya</option>
-            </select>
-          </label>
-          <label>Monitör index
-            <input id="monitorIndex" type="number" min="0" value="0" />
-          </label>
+          <label>API ID<input id="apiId" type="text" autocomplete="off" /></label>
+          <label>API Hash<input id="apiHash" type="password" autocomplete="off" /></label>
         </div>
-        <label>Pencere başlığı
-          <input id="windowTitle" type="text" placeholder="Chrome - ..." />
+        <label>Bot Token<input id="botToken" type="password" autocomplete="off" /></label>
+        <label>Peer<input id="peer" type="text" placeholder="@SelenaCanliTV" /></label>
+        <label>İzinli kullanıcı id (zorunlu, fail-closed)
+          <input id="allowed" type="text" placeholder="123456789" />
         </label>
-        <label>Doğrudan girdi URL
-          <input id="directUrl" type="text" placeholder="https://... veya dosya yolu" />
-        </label>
-        <button id="btnSaveCapture" type="button">Yakalama Ayarını Kaydet</button>
-      </article>
-
-      <article class="block">
-        <h2>Güvenli kimlik bilgileri</h2>
-        <p class="hint">AES-GCM ile <code>data/credentials.enc</code> içine yazılır. PANEL_SECRET gerekir.</p>
-        <div class="row">
-          <label>API ID
-            <input id="apiId" type="text" autocomplete="off" />
-          </label>
-          <label>API Hash
-            <input id="apiHash" type="password" autocomplete="off" />
-          </label>
-        </div>
-        <label>Bot Token
-          <input id="botToken" type="password" autocomplete="off" />
-        </label>
-        <label>Peer (@kanal veya -100…)
-          <input id="peer" type="text" />
-        </label>
-        <label>String Session (varsa)
-          <textarea id="session" rows="3" placeholder="npm run auth ile de üretilebilir"></textarea>
-        </label>
-        <label>İzinli kullanıcı id (virgülle)
-          <input id="allowed" type="text" />
-        </label>
-        <button id="btnSaveCreds" class="primary" type="button">Kimlik Bilgilerini Kaydet</button>
+        <label>Session<textarea id="session" rows="3"></textarea></label>
+        <button id="btnSaveCreds" class="primary" type="button">Kaydet</button>
         <pre id="credStatus" class="snap"></pre>
       </article>
 
       <article class="block">
-        <h2>MTProto oturum (panel üzerinden)</h2>
-        <p class="hint">Kod iste → gelen kodu gir → oturum şifreli kaydedilir.</p>
-        <label>Telefon
-          <input id="phone" type="text" placeholder="+90..." />
-        </label>
-        <div class="actions">
-          <button id="btnSendCode" type="button">Kod Gönder</button>
-        </div>
-        <label>Kod
-          <input id="phoneCode" type="text" />
-        </label>
-        <label>2FA (varsa)
-          <input id="password2fa" type="password" />
-        </label>
+        <h2>MTProto oturum</h2>
+        <label>Telefon<input id="phone" type="text" placeholder="+90..." /></label>
+        <button id="btnSendCode" type="button">Kod Gönder</button>
+        <label>Kod<input id="phoneCode" type="text" /></label>
+        <label>2FA<input id="password2fa" type="password" /></label>
         <button id="btnConfirmLogin" class="primary" type="button">Oturumu Tamamla</button>
         <pre id="loginLog" class="snap"></pre>
       </article>

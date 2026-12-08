@@ -150,6 +150,21 @@ export function validateRuntimeConfig(cfg) {
   if (!cfg.telegram.botToken) {
     warnings.push("TELEGRAM_BOT_TOKEN yok — bot butonları çalışmaz.");
   }
+  if (!(cfg.telegram.allowedUserIds || []).length) {
+    warnings.push(
+      "TELEGRAM_ALLOWED_USER_IDS boş — bot fail-closed (hiç kimse komut çalıştıramaz)."
+    );
+  }
+  if (
+    cfg.broadcast.engine === "ffmpeg" &&
+    (cfg.broadcast.captureMode === "monitor" ||
+      cfg.broadcast.captureMode === "window") &&
+    !String(cfg.broadcast.audioDevice || "").trim()
+  ) {
+    warnings.push(
+      "AUDIO_DEVICE boş — FFmpeg ekran/pencere yakalama sessiz anullsrc ile başlamaz."
+    );
+  }
   if (!cfg.telegram.apiId || !cfg.telegram.apiHash) {
     warnings.push(
       "TELEGRAM_API_ID / TELEGRAM_API_HASH yok — MTProto yayın oluşturma çalışmaz."

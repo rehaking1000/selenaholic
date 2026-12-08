@@ -1,4 +1,6 @@
 import { Telegraf, Markup } from "telegraf";
+import { requiresCaptureApproval } from "../broadcast/approval.js";
+import { PUBLIC_FALLBACK_VIEWING_LINK } from "../mtproto/client.js";
 
 function controlKeyboard(isLive) {
   if (isLive) {
@@ -17,16 +19,17 @@ function controlKeyboard(isLive) {
   ]);
 }
 
-function isAllowed(cfg, ctx) {
+/**
+ * Fail-closed: empty allowlist denies everyone.
+ */
+export function isAllowed(cfg, ctx) {
   const allowed = cfg.telegram.allowedUserIds || [];
-  if (!allowed.length) return true; // open if not configured (local use)
+  if (!allowed.length) return false;
   const id = ctx.from?.id;
+  if (id == null) return false;
   return allowed.includes(Number(id));
 }
 
-/**
- * Telegram bot that actually starts/stops the BroadcastManager.
- */
 export function createTelegramBot({ cfg, manager }) {
   if (!cfg.telegram.botToken) {
     return { bot: null, start: async () => {}, stop: async () => {} };
@@ -35,13 +38,17 @@ export function createTelegramBot({ cfg, manager }) {
   const bot = new Telegraf(cfg.telegram.botToken);
 
   const deny = async (ctx) => {
-    await ctx.reply("Bu botu kullanma yetkiniz yok.");
+    const allowed = cfg.telegram.allowedUserIds || [];
+    const msg = !allowed.length
+      ? "Bot kapalı (fail-closed): TELEGRAM_ALLOWED_USER_IDS boş. Yönetici id ekleyin."
+      : "Bu botu kullanma yetkiniz yok.";
+    await ctx.reply(msg);
   };
 
   bot.start(async (ctx) => {
     if (!isAllowed(cfg, ctx)) return deny(ctx);
     await ctx.reply(
-      "Selena Canlı Yayın Yönetimi\n\nButonlarla yayını başlatıp durdurabilirsiniz. MTProto oturumu ve peer ayarlı olmalıdır.",
+      "Selena Canlı Yayın Yönetimi\n\nEkran yakalama için önce yerel panelde önizleme + onay gerekir.",
       controlKeyboard(manager.state.status === "live")
     );
   });
@@ -49,7 +56,7 @@ export function createTelegramBot({ cfg, manager }) {
   bot.command("panel", async (ctx) => {
     if (!isAllowed(cfg, ctx)) return deny(ctx);
     await ctx.reply(
-      `Yerel kontrol paneli: http://${cfg.panel.host}:${cfg.panel.port}/\n(Yalnızca bu Windows bilgisayarda açılır.)`,
+      `Yerel kontrol paneli: http://${cfg.panel.host}:${cfg.panel.port}/\nGiriş: PANEL_SECRET`,
       controlKeyboard(manager.state.status === "live")
     );
   });
@@ -64,20 +71,35 @@ export function createTelegramBot({ cfg, manager }) {
 
   async function handleStart(ctx, engine) {
     if (!isAllowed(cfg, ctx)) return deny(ctx);
-    await ctx.answerCbQuery("Yayın başlatılıyor…").catch(() => {});
+    await ctx.answerCbQuery("Kontrol ediliyor…").catch(() => {});
     try {
-      const snap = await manager.start({ engine });
+      const captureMode = cfg.broadcast.captureMode || "monitor";
+      let approvalToken;
+      if (requiresCaptureApproval(captureMode)) {
+        const st = manager.approvalGate.getStatus();
+        if (!st.approved || !st.token) {
+          await ctx.reply(
+            "Ekran/pencere yakalama için önce panelde önizleme oluşturup onaylayın; sonra bot ile başlatın.",
+            controlKeyboard(false)
+          );
+          return;
+        }
+        approvalToken = st.token;
+      }
+      const snap = await manager.start({ engine, approvalToken });
       const lines = [
-        "✅ Yayın başlatıldı",
+        "✅ Yayın LIVE (medya/encoder doğrulandı)",
         `Motor: ${snap.engine}`,
-        snap.viewingLink ? `İzle: ${snap.viewingLink}` : "İzleme linki alınamadı (kanal linkini paylaşın).",
+        `İzle: ${snap.viewingLink || PUBLIC_FALLBACK_VIEWING_LINK}`,
       ];
-      await ctx.editMessageText(lines.join("\n"), {
-        ...controlKeyboard(true),
-        disable_web_page_preview: false,
-      }).catch(async () => {
-        await ctx.reply(lines.join("\n"), controlKeyboard(true));
-      });
+      await ctx
+        .editMessageText(lines.join("\n"), {
+          ...controlKeyboard(true),
+          disable_web_page_preview: false,
+        })
+        .catch(async () => {
+          await ctx.reply(lines.join("\n"), controlKeyboard(true));
+        });
     } catch (err) {
       await ctx.reply(`Başlatma hatası: ${err.message}`, controlKeyboard(false));
     }
@@ -91,9 +113,9 @@ export function createTelegramBot({ cfg, manager }) {
     await ctx.answerCbQuery("Durduruluyor…").catch(() => {});
     try {
       await manager.stop();
-      await ctx.editMessageText("⏹ Yayın durduruldu.", controlKeyboard(false)).catch(
-        async () => ctx.reply("⏹ Yayın durduruldu.", controlKeyboard(false))
-      );
+      await ctx
+        .editMessageText("⏹ Yayın durduruldu.", controlKeyboard(false))
+        .catch(async () => ctx.reply("⏹ Yayın durduruldu.", controlKeyboard(false)));
     } catch (err) {
       await ctx.reply(`Durdurma hatası: ${err.message}`, controlKeyboard(false));
     }
@@ -104,9 +126,7 @@ export function createTelegramBot({ cfg, manager }) {
     await ctx.answerCbQuery().catch(() => {});
     const snap = manager.getSnapshot();
     await ctx.reply(
-      snap.viewingLink
-        ? `İzleme linki:\n${snap.viewingLink}`
-        : "Aktif izleme linki yok. Önce yayını başlatın.",
+      `İzleme linki:\n${snap.viewingLink || PUBLIC_FALLBACK_VIEWING_LINK}`,
       controlKeyboard(snap.status === "live")
     );
   });
@@ -122,7 +142,7 @@ export function createTelegramBot({ cfg, manager }) {
     bot,
     start: async () => {
       await bot.launch({ dropPendingUpdates: true });
-      console.log("Telegram bot polling aktif.");
+      console.log("Telegram bot polling aktif (fail-closed allowlist).");
     },
     stop: async () => {
       bot.stop("shutdown");
@@ -134,7 +154,8 @@ function formatStatus(snap) {
   return [
     `Durum: ${snap.status}`,
     `Motor: ${snap.engine}`,
-    snap.viewingLink ? `Link: ${snap.viewingLink}` : "Link: —",
+    `Medya doğrulandı: ${snap.mediaVerified ? "evet" : "hayır"}`,
+    `Link: ${snap.viewingLink || PUBLIC_FALLBACK_VIEWING_LINK}`,
     snap.startedAt ? `Başlangıç: ${snap.startedAt}` : null,
     snap.error ? `Hata: ${snap.error}` : null,
   ]

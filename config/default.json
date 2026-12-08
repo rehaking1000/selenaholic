@@ -13,10 +13,10 @@
   },
   "ffmpeg": {
     "binary": "ffmpeg",
-    "videoBitrate": "2500k",
+    "videoBitrate": "4500k",
     "audioBitrate": "160k",
     "fps": 30,
-    "size": "1280x720",
+    "size": "1920x1080",
     "preset": "veryfast"
   },
   "broadcast": {
@@ -29,7 +29,7 @@
     "audioDevice": ""
   },
   "telegram": {
-    "peer": "",
+    "peer": "@SelenaCanliTV",
     "botToken": "",
     "allowedUserIds": []
   }
