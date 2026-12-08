@@ -16,26 +16,42 @@ Cinematic VIP landing page for **Selena** (Kendine Bayan): entrance experience, 
 
 ## Local preview
 
-Any static server works:
-
 ```bash
-python3 -m http.server 8765 --bind 127.0.0.1
+npm start
 ```
 
-Open `http://127.0.0.1:8765`.
+Open `http://127.0.0.1:8765` (site) and `http://127.0.0.1:8765/admin/` (admin).
+
+Without Node, any static server still works for the public page; `/js/env.js` stays empty until Supabase secrets are configured.
+
+## Admin (Supabase)
+
+Lightweight Turkish admin: login, image upload, URL, active/inactive, save.
+
+1. In Supabase SQL Editor, run `supabase/schema.sql`.
+2. Create an Auth user (email/password).
+3. Add them as admin: `insert into public.admins (user_id) values ('YOUR-USER-UUID');`
+4. Set app secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY` (anon key only — RLS enforces admin writes).
+
+Public site design is unchanged; content overlays via `data-slot` when Supabase is configured. Without secrets, hardcoded assets remain.
 
 ## Structure
 
 ```
-index.html      # page markup
-css/main.css    # visual system + animations
-js/main.js      # gate, music, carousel, gallery, interactions
-assets/         # images, sea video, theme audio
-CNAME           # selenaholic.vip
+index.html          # public page
+admin/              # admin panel
+css/main.css
+js/main.js          # entrance, music, carousel
+js/content.js       # optional Supabase content overlay
+js/env.js           # injected by server.mjs from secrets
+server.mjs          # static host + env injection
+supabase/schema.sql # tables, RLS, storage, seed
+assets/
+CNAME
 ```
 
 ## Notes
 
-- Music starts only after the visitor chooses **Sesle gir** (browser autoplay policy).
-- Prefer `prefers-reduced-motion` is respected for particles, zooms, and reveals.
-- No login, registration, or membership system.
+- Music starts only after **Sesle gir**.
+- `prefers-reduced-motion` is respected.
+- Public visitors have no login; only `/admin` uses Supabase Auth.
