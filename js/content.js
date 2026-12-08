@@ -52,6 +52,12 @@
     .select("id,title,subtitle,url,image_url,is_active")
     .then(({ data, error }) => {
       if (error || !data) return;
+      // RLS returns only active rows to the public; hide managed slots first,
+      // then reveal/apply whatever came back so inactive content stays off.
+      document.querySelectorAll("[data-slot]").forEach((el) => {
+        el.hidden = true;
+        el.setAttribute("aria-hidden", "true");
+      });
       data.forEach(applyItem);
     })
     .catch(() => {});

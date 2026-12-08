@@ -93,6 +93,13 @@
       fileInput?.addEventListener("change", () => {
         const file = fileInput.files?.[0];
         if (!file) return;
+        const okType = /^image\/(jpeg|png|webp|gif)$/i.test(file.type);
+        const okSize = file.size <= 5242880;
+        if (!okType || !okSize) {
+          fileInput.value = "";
+          setStatus(!okType ? "Yalnızca JPG, PNG, WEBP veya GIF yükleyin." : "Dosya en fazla 5 MB olabilir.", "err");
+          return;
+        }
         pendingFiles[item.id] = file;
         const preview = card.querySelector(".thumb");
         const urlObj = URL.createObjectURL(file);

@@ -1,5 +1,5 @@
 -- Selena admin: run once in Supabase SQL Editor (as project owner).
--- Creates content table, admin check, storage bucket, and RLS.
+-- Creates content table, admin check, storage bucket, grants, and RLS.
 
 create extension if not exists "pgcrypto";
 
@@ -39,6 +39,15 @@ create table if not exists public.site_items (
 );
 
 create index if not exists site_items_section_idx on public.site_items (section, sort_order);
+create index if not exists site_items_active_idx on public.site_items (is_active);
+
+-- Explicit API privileges (PostgREST)
+revoke all on table public.admins from public, anon, authenticated;
+revoke all on table public.site_items from public, anon, authenticated;
+
+grant select on table public.admins to authenticated;
+grant select on table public.site_items to anon, authenticated;
+grant insert, update, delete on table public.site_items to authenticated;
 
 alter table public.admins enable row level security;
 alter table public.site_items enable row level security;
@@ -49,11 +58,14 @@ create policy "admins_select_self"
   to authenticated
   using (user_id = auth.uid() or public.is_admin());
 
+-- Anonymous + non-admin: only active rows.
+-- Administrators: all rows (including inactive).
 drop policy if exists "site_items_public_read" on public.site_items;
-create policy "site_items_public_read"
+drop policy if exists "site_items_select" on public.site_items;
+create policy "site_items_select"
   on public.site_items for select
   to anon, authenticated
-  using (true);
+  using (is_active = true or public.is_admin());
 
 drop policy if exists "site_items_admin_insert" on public.site_items;
 create policy "site_items_admin_insert"
@@ -74,10 +86,19 @@ create policy "site_items_admin_delete"
   to authenticated
   using (public.is_admin());
 
--- Storage bucket for uploads (public read, admin write)
-insert into storage.buckets (id, name, public)
-values ('media', 'media', true)
-on conflict (id) do update set public = excluded.public;
+-- Storage bucket: public read, admin write, images only, max 5 MiB
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'media',
+  'media',
+  true,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif']::text[]
+)
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "media_public_read" on storage.objects;
 create policy "media_public_read"
@@ -89,14 +110,44 @@ drop policy if exists "media_admin_insert" on storage.objects;
 create policy "media_admin_insert"
   on storage.objects for insert
   to authenticated
-  with check (bucket_id = 'media' and public.is_admin());
+  with check (
+    bucket_id = 'media'
+    and public.is_admin()
+    and (
+      lower(coalesce(metadata->>'mimetype', '')) in (
+        'image/jpeg', 'image/png', 'image/webp', 'image/gif'
+      )
+      or lower(storage.extension(name)) in ('jpg', 'jpeg', 'png', 'webp', 'gif')
+    )
+    and (
+      (metadata->>'size') is null
+      or (
+        (metadata->>'size') ~ '^[0-9]+$'
+        and (metadata->>'size')::bigint <= 5242880
+      )
+    )
+  );
 
 drop policy if exists "media_admin_update" on storage.objects;
 create policy "media_admin_update"
   on storage.objects for update
   to authenticated
   using (bucket_id = 'media' and public.is_admin())
-  with check (bucket_id = 'media' and public.is_admin());
+  with check (
+    bucket_id = 'media'
+    and public.is_admin()
+    and (
+      lower(coalesce(metadata->>'mimetype', '')) in (
+        'image/jpeg', 'image/png', 'image/webp', 'image/gif'
+      )
+      or lower(storage.extension(name)) in ('jpg', 'jpeg', 'png', 'webp', 'gif')
+    )
+    and (
+      (metadata->>'size') is null
+      or (metadata->>'size') ~ '^[0-9]+$'
+         and (metadata->>'size')::bigint <= 5242880
+    )
+  );
 
 drop policy if exists "media_admin_delete" on storage.objects;
 create policy "media_admin_delete"
