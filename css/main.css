@@ -1111,7 +1111,24 @@ body.entered .pl{opacity:1;transform:none}
   font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dusty-2);
 }
 [data-slot-cta][hidden],
-[data-slot-cta-filled][hidden]{display:none !important}
+[data-slot-cta-filled][hidden],
+[data-slot-title][hidden],
+[data-slot-sub][hidden],
+[data-slot-logo][hidden],
+[data-slot-bg][hidden],
+[data-slot-media][hidden],
+.comm-bar__pulse[hidden]{display:none !important}
+
+/* Telegram / community: banner-only — no leftover text chrome or spacing */
+.comm-bar.comm-bar--banner-only{
+  min-height:0;padding:0;justify-content:stretch;gap:0;text-align:left;
+  background:#120b10;
+}
+.comm-bar.comm-bar--banner-only .comm-bar__bg{
+  position:relative;inset:auto;width:100%;height:auto;max-height:none;
+  opacity:1;display:block;object-fit:contain;object-position:center;
+}
+.comm-bar.comm-bar--textless{gap:10px}
 
 .pcard{
   position:relative;display:grid;justify-items:center;align-content:center;gap:10px;min-height:128px;

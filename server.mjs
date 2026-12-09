@@ -97,10 +97,10 @@ const server = http.createServer((req, res) => {
   if (reqPath === "/admin") reqPath = "/admin/index.html";
 
   if (
-    reqPath === "/supabase/schema.sql" ||
     reqPath === "/README.md" ||
     reqPath === "/server.mjs" ||
-    reqPath === "/package.json"
+    reqPath === "/package.json" ||
+    reqPath.startsWith("/supabase/")
   ) {
     return send(res, 404, "Not found");
   }

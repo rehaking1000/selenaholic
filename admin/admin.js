@@ -3,7 +3,12 @@
 
   const SECTIONS = [
     { id: "banner", title: "Bannerlar", blurb: "Kaydırmalı arka plan (+ opsiyonel logo)" },
-    { id: "community", title: "Topluluk şeritleri", blurb: "Logo ikon + şerit arka planı" },
+    {
+      id: "community",
+      title: "Topluluk şeritleri",
+      blurb:
+        "Bağımsız kontrol: bölüm görünürlüğü, ikon, başlık, katıl butonu, bağlantı, arka plan. Buton yazısını boş kaydedin → buton kaybolur. Başlık+buton+ikon boş + arka plan var → yalnızca banner.",
+    },
     { id: "featured", title: "Öne çıkanlar", blurb: "Logo + kart arka planı" },
     { id: "cells", title: "Topluluk hücreleri", blurb: "Logo + hücre arka planı" },
     { id: "top", title: "Top sponsorlar", blurb: "Logo + kart sanatı" },
@@ -12,40 +17,41 @@
     { id: "sponsor", title: "Sponsor alanları", blurb: "Logo + kart arka planı" },
   ];
 
+  // Dimensions verified against CSS aspect ratios / placements (px).
   const SLOT_META = {
-    banner_1: { logo: "320×120", bg: "1600×640" },
-    banner_2: { logo: "320×120", bg: "1600×640" },
-    banner_3: { logo: "320×120", bg: "1600×640" },
-    community_1: { logo: "240×240", bg: "1600×240" },
-    community_2: { logo: "240×240", bg: "1600×240" },
-    feat_1: { logo: "480×160", bg: "1400×400" },
-    feat_2: { logo: "480×160", bg: "1400×400" },
-    feat_3: { logo: "480×160", bg: "1400×400" },
-    cell_1: { logo: "400×200", bg: "600×400" },
-    cell_2: { logo: "400×200", bg: "600×400" },
-    cell_3: { logo: "400×200", bg: "600×400" },
-    cell_4: { logo: "400×200", bg: "600×400" },
-    top_1: { logo: "400×120", bg: "720×900" },
-    top_2: { logo: "400×120", bg: "720×900" },
-    ana_1: { logo: "400×120", bg: "720×900" },
-    ana_2: { logo: "400×120", bg: "720×900" },
-    ana_3: { logo: "400×120", bg: "720×900" },
-    gold_1: { logo: "400×160", bg: "800×500" },
-    gold_2: { logo: "400×160", bg: "800×500" },
-    gold_3: { logo: "400×160", bg: "800×500" },
-    gold_4: { logo: "400×160", bg: "800×500" },
-    gold_5: { logo: "400×160", bg: "800×500" },
-    gold_6: { logo: "400×160", bg: "800×500" },
-    sponsor_1: { logo: "400×160", bg: "800×500" },
-    sponsor_2: { logo: "400×160", bg: "800×500" },
-    sponsor_3: { logo: "400×160", bg: "800×500" },
-    sponsor_4: { logo: "400×160", bg: "800×500" },
-    sponsor_5: { logo: "400×160", bg: "800×500" },
-    sponsor_6: { logo: "400×160", bg: "800×500" },
-    sponsor_7: { logo: "400×160", bg: "800×500" },
-    sponsor_8: { logo: "400×160", bg: "800×500" },
-    sponsor_9: { logo: "400×160", bg: "800×500" },
-    sponsor_10: { logo: "400×160", bg: "800×500" },
+    banner_1: { logo: "320×120", bg: "1598×638", ratio: "799:319" },
+    banner_2: { logo: "320×120", bg: "1598×638", ratio: "799:319" },
+    banner_3: { logo: "320×120", bg: "1598×638", ratio: "799:319" },
+    community_1: { logo: "240×240", bg: "1838×238", ratio: "919:119" },
+    community_2: { logo: "240×240", bg: "1838×238", ratio: "919:119" },
+    feat_1: { logo: "480×160", bg: "1400×400", ratio: "7:2" },
+    feat_2: { logo: "480×160", bg: "1400×400", ratio: "7:2" },
+    feat_3: { logo: "480×160", bg: "1400×400", ratio: "7:2" },
+    cell_1: { logo: "400×200", bg: "600×400", ratio: "3:2" },
+    cell_2: { logo: "400×200", bg: "600×400", ratio: "3:2" },
+    cell_3: { logo: "400×200", bg: "600×400", ratio: "3:2" },
+    cell_4: { logo: "400×200", bg: "600×400", ratio: "3:2" },
+    top_1: { logo: "400×120", bg: "718×898", ratio: "359:449" },
+    top_2: { logo: "400×120", bg: "718×898", ratio: "359:449" },
+    ana_1: { logo: "400×120", bg: "718×898", ratio: "359:449" },
+    ana_2: { logo: "400×120", bg: "718×898", ratio: "359:449" },
+    ana_3: { logo: "400×120", bg: "718×898", ratio: "359:449" },
+    gold_1: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    gold_2: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    gold_3: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    gold_4: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    gold_5: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    gold_6: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    sponsor_1: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    sponsor_2: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    sponsor_3: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    sponsor_4: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    sponsor_5: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    sponsor_6: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    sponsor_7: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    sponsor_8: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    sponsor_9: { logo: "400×160", bg: "800×500", ratio: "8:5" },
+    sponsor_10: { logo: "400×160", bg: "800×500", ratio: "8:5" },
   };
 
   const MAX_EDGE = { logo: 900, bg: 1920 };
@@ -75,7 +81,7 @@
   let supportsOccupancyColumn = true;
   let supportsButtonTextColumn = true;
 
-  const metaFor = (id) => SLOT_META[id] || { logo: "400×160", bg: "1200×800" };
+  const metaFor = (id) => SLOT_META[id] || { logo: "400×160", bg: "1200×800", ratio: "—" };
 
   const toast = (msg, kind = "") => {
     toastEl.hidden = !msg;
@@ -360,8 +366,8 @@
       </div>
       <p class="drop-title">${escapeHtml(label)}</p>
       <p class="drop-sub">${escapeHtml(sub)}</p>
-      <p class="dims-pair">Önerilen piksel: <strong>${escapeHtml(size)}</strong></p>
-      <p class="dims-hint">JPG · PNG · WEBP · GIF · büyük görseller orantılı küçültülür · PNG şeffaflığı korunur</p>
+      <p class="dims-pair">Önerilen: <strong>${escapeHtml(size)} px</strong>${metaFor(item.id).ratio ? ` · oran <strong>${escapeHtml(metaFor(item.id).ratio)}</strong>` : ""}</p>
+      <p class="dims-hint">JPG · PNG · WEBP · GIF · büyük görseller orantılı küçültülür (bozulmadan) · PNG şeffaflığı korunur · uyumsuz boyutta uyarı gösterilir</p>
       <div class="file-hit">
         <button type="button" class="btn soft" data-pick="${role}">Dosya seç</button>
         <input type="file" accept="image/png,image/webp,image/jpeg,image/gif" data-file="${role}">
@@ -411,18 +417,22 @@
             <p class="slot-id">Yerleşim: <code>${escapeHtml(item.id)}</code> · Logo <strong>${escapeHtml(meta.logo)}</strong> · Arka plan <strong>${escapeHtml(meta.bg)}</strong></p>
             <div class="fields">
               <label>Bağlantı URL
-                <input type="url" data-field="url" value="${escapeAttr(item.url || "")}" placeholder="https://">
+                <input type="url" data-field="url" value="${escapeAttr(item.url || "")}" placeholder="https:// · boş = tıklanamaz">
               </label>
               <label>Başlık
-                <input type="text" data-field="title" value="${escapeAttr(item.title || "")}">
+                <input type="text" data-field="title" value="${escapeAttr(item.title ?? "")}" placeholder="Boş kaydedilirse sitede tamamen gizlenir">
               </label>
-              <label>Açıklama
-                <textarea data-field="subtitle" rows="2">${escapeHtml(item.subtitle || "")}</textarea>
+              <label>${item.section === "community" ? "Eski CTA / açıklama (yedek)" : "Açıklama / CTA metni"}
+                <textarea data-field="subtitle" rows="2" placeholder="Boş kaydedilirse sitede gizlenir">${escapeHtml(item.subtitle ?? "")}</textarea>
               </label>
-              <label>Buton Yazısı
-                <input type="text" data-field="button_text" value="${escapeAttr(item.button_text ?? "Dolu")}" placeholder="Dolu" maxlength="48" autocomplete="off">
+              <label>${item.section === "community" ? "Katıl butonu yazısı" : "Buton Yazısı"}
+                <input type="text" data-field="button_text" data-null-default="${typeof item.button_text === "string" ? "0" : "1"}" value="${escapeAttr(typeof item.button_text === "string" ? item.button_text : "")}" placeholder="${item.section === "community" ? "Özel metin yazın veya alanı silip kaydederek butonu gizleyin (varsayılan: eski CTA)" : "Özel metin · alanı silip kaydedince gizlenir · dokunulmazsa varsayılan Dolu/Yerini al"}" maxlength="48" autocomplete="off">
               </label>
-              <p class="field-hint">Dolu kartın alt butonu. Özel metin yazın; alanı tamamen boşaltıp kaydederseniz buton gizlenir. Müsait sayaçlarından bağımsızdır.</p>
+              <p class="field-hint">${
+                item.section === "community"
+                  ? "Topluluk: boş başlık gizlenir. Katıl butonu yazısını bilerek boş kaydederseniz buton kaybolur (eski CTA metni kalsa bile). İkon+başlık+buton yok ve arka plan varsa yalnızca banner gösterilir. URL varsa banner tıklanabilir kalır."
+                  : "Boş başlık/açıklama/buton kaydı sitedeki metni siler (geri yüklenmez). Buton yazısı doluluk durumundan ve müsait sayaçlarından bağımsızdır."
+              }</p>
               <div class="img-manage">
                 <h4>Görsel yönetimi (logo ve arka plan ayrıdır)</h4>
                 <div class="img-grid">
@@ -470,13 +480,26 @@
               card.querySelector(`[data-clear-pending="${role}"]`).hidden = false;
               card.querySelector(`[data-remove="${role}"]`).hidden = false;
               const info = prepared.__meta;
+              const want = (role === "logo" ? meta.logo : meta.bg).split("×").map((n) => parseInt(n, 10));
+              let dimWarn = "";
+              if (info && want.length === 2 && want[0] && want[1]) {
+                const dw = Math.abs(info.originalWidth - want[0]);
+                const dh = Math.abs(info.originalHeight - want[1]);
+                if (dw > 40 || dh > 40) {
+                  dimWarn = ` · UYARI: yüklenen ${info.originalWidth}×${info.originalHeight}, önerilen ${want[0]}×${want[1]}`;
+                  toast(
+                    `Boyut uyarısı: ${info.originalWidth}×${info.originalHeight} px yüklendi; önerilen ${want[0]}×${want[1]} px.`,
+                    "warn"
+                  );
+                }
+              }
               const resizeNote = info?.resized
                 ? ` · ${info.originalWidth}×${info.originalHeight} → ${info.width}×${info.height} (orantılı küçültüldü)`
                 : info
                   ? ` · ${info.width}×${info.height}`
                   : "";
-              status.textContent = `${role === "logo" ? "Logo" : "Arka plan"} önizlemede · ${formatBytes(prepared.size)}${resizeNote}. Kaydetmeyi unutmayın.`;
-              toast("Önizleme hazır. Kaydetmeden sitede görünmez.", "ok");
+              status.textContent = `${role === "logo" ? "Logo" : "Arka plan"} önizlemede · ${formatBytes(prepared.size)}${resizeNote}${dimWarn}. Kaydetmeyi unutmayın.`;
+              if (!dimWarn) toast("Önizleme hazır. Kaydetmeden sitede görünmez.", "ok");
             } catch (err) {
               input.value = "";
               const msg = err.message || "Görsel hazırlanamadı.";
@@ -537,6 +560,11 @@
             badge.textContent = on ? "Dolu" : "Müsait";
             badge.className = "badge " + (on ? "occ" : "free");
           }
+        });
+
+        const btnTextInput = card.querySelector('[data-field="button_text"]');
+        btnTextInput?.addEventListener("input", () => {
+          btnTextInput.dataset.nullDefault = "0";
         });
 
         card.querySelector("[data-save]")?.addEventListener("click", () => saveItem(item.id, card));
@@ -602,8 +630,15 @@
       item.subtitle = card.querySelector('[data-field="subtitle"]').value.trim();
       item.is_active = card.querySelector('[data-field="is_active"]').checked;
       item.is_occupied = card.querySelector('[data-field="is_occupied"]').checked;
-      // Empty string is intentional (hide button). Do not coerce to null here.
-      item.button_text = card.querySelector('[data-field="button_text"]').value;
+      // null = system default label; "" = intentionally hide; string = custom.
+      // Empty input only becomes "" after the admin touches the field (data-null-default=0).
+      const btnTextEl = card.querySelector('[data-field="button_text"]');
+      const btnRaw = btnTextEl ? btnTextEl.value : "";
+      if (btnTextEl?.dataset.nullDefault === "1" && btnRaw === "") {
+        item.button_text = null;
+      } else {
+        item.button_text = btnRaw;
+      }
 
       const pend = pending[id] || {};
       const rem = pendingRemove[id] || {};
@@ -730,7 +765,14 @@
         if (packedCheck && typeof packedCheck.btn === "string") item.button_text = packedCheck.btn;
       }
       const btnInput = card.querySelector('[data-field="button_text"]');
-      if (btnInput) btnInput.value = typeof item.button_text === "string" ? item.button_text : "Dolu";
+      if (btnInput) {
+        btnInput.value = typeof item.button_text === "string" ? item.button_text : "";
+        btnInput.dataset.nullDefault = typeof item.button_text === "string" ? "0" : "1";
+      }
+      const titleInput = card.querySelector('[data-field="title"]');
+      const subInput = card.querySelector('[data-field="subtitle"]');
+      if (titleInput) titleInput.value = item.title ?? "";
+      if (subInput) subInput.value = item.subtitle ?? "";
       item.updated_at = check.updated_at;
       pending[id] = {};
       pendingRemove[id] = {};
@@ -859,7 +901,7 @@
       }
     });
 
-    $("#logout")?.addEventListener("click", async () => {
+    $("#logout-btn")?.addEventListener("click", async () => {
       await sb.auth.signOut();
       showLogin();
     });
