@@ -1240,10 +1240,13 @@ body.entered .pl{opacity:1;transform:none}
   color:var(--rg-2,#f6d5c8);background:rgba(232,180,160,.08);
 }
 .cms-car{position:relative;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:#0a0608}
-.cms-trk{display:flex}
-.cms-slide{flex:0 0 100%;transition:transform .7s cubic-bezier(.22,1,.36,1)}
-.cms-slide .cms-card--image-only{border:0;border-radius:0;box-shadow:none}
+.cms-trk{display:flex;align-items:stretch}
+.cms-slide{flex:0 0 100%;transition:transform .7s cubic-bezier(.22,1,.36,1);display:flex}
+.cms-slide > .cms-card{flex:1 1 auto;width:100%;min-height:160px}
+.cms-slide .cms-card--image-only{border:0;border-radius:0;box-shadow:none;min-height:0}
 .cms-slide .cms-card--image-only:hover{transform:none}
+.cms-slide .cms-card--custom .cms-media--bg,
+.cms-slide .cms-card--wide .cms-media--bg{min-height:160px}
 .cms-arw{
   position:absolute;top:50%;transform:translateY(-50%);z-index:3;
   width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);

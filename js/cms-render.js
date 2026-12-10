@@ -76,7 +76,13 @@
     const border = safeCssColor(item.borderColor) ? `border-color:${safeCssColor(item.borderColor)};` : "";
     const bgc = safeCssColor(item.backgroundColor) ? `background:${safeCssColor(item.backgroundColor)};` : "";
     const color = safeCssColor(item.textColor) ? `color:${safeCssColor(item.textColor)};` : "";
-    const font = item.fontSize ? `font-size:${escapeAttr(String(item.fontSize))};` : "";
+    const fontRaw = String(item.fontSize || "").trim();
+    const fontSafe = /^\d+(\.\d+)?(px|rem|em|%)$/i.test(fontRaw)
+      ? fontRaw
+      : /^\d+(\.\d+)?$/.test(fontRaw)
+        ? `${fontRaw}px`
+        : "";
+    const font = fontSafe ? `font-size:${escapeAttr(fontSafe)};` : "";
 
     if (mode === "image_only") {
       const src = item.bannerUrl || item.backgroundUrl || item.logoUrl;
@@ -284,10 +290,26 @@
         .from("site_items")
         .select("id,image_url,updated_at,is_active")
         .eq("id", CMS.DOC_PUBLISHED)
+        .eq("is_active", true)
         .maybeSingle();
-      if (error || !data) return seed();
-      const doc = CMS.parseDocRow(data);
-      return doc || seed();
+      if (!error && data) {
+        const doc = CMS.parseDocRow(data);
+        if (doc && Array.isArray(doc.sections) && doc.sections.length) return doc;
+      }
+
+      // Optional storage mirror (requires media bucket to allow application/json).
+      try {
+        const { data: file, error: fileErr } = await sb.storage.from("media").download("cms/published.json");
+        if (!fileErr && file) {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const doc = CMS.normalizeDoc(parsed);
+          if (doc.sections?.length) return doc;
+        }
+      } catch (_) {
+        /* fall through to seed */
+      }
+      return seed();
     } catch {
       return seed();
     }

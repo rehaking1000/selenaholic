@@ -160,7 +160,8 @@
     sec.colsDesktop = Math.max(1, Math.min(8, Number(raw?.colsDesktop) || 3));
     sec.colsMobile = Math.max(1, Math.min(4, Number(raw?.colsMobile) || 1));
     sec.gap = Math.max(0, Math.min(64, Number(raw?.gap) || 16));
-    sec.showSectionTitle = Boolean(raw?.showSectionTitle);
+    // Explicit false must win. Only show when the stored value is strictly true.
+    sec.showSectionTitle = raw?.showSectionTitle === true;
     return sec;
   };
 

@@ -44,6 +44,7 @@
   let previewVp = "desktop";
   let toastTimer = 0;
   let busy = false;
+  let sourceLabel = "yerleşik örnek";
 
   const escapeHtml = (s) =>
     String(s ?? "")
@@ -63,11 +64,18 @@
     }, 4500);
   };
 
+  const refreshLivePreview = () => {
+    const mount = $("#preview-mount");
+    if (!mount || !draft || !window.SelenaRender) return;
+    window.SelenaRender.renderDocument(draft, mount);
+  };
+
   const setDirty = (on) => {
     dirty = on;
     statusLine.textContent = on
-      ? "Taslak · kaydedilmemiş değişiklikler var"
-      : "Taslak · kaydedildi (ziyaretçiler için Yayınla’ya basın)";
+      ? `Taslak (${sourceLabel}) · kaydedilmemiş değişiklikler var`
+      : `Taslak (${sourceLabel}) · kaydedildi (ziyaretçiler için Yayınla’ya basın)`;
+    refreshLivePreview();
   };
 
   const withBusy = async (fn) => {
@@ -116,26 +124,93 @@
 
   const hint = (text) => `<p class="field-hint">${escapeHtml(text)}</p>`;
 
+  const verifyDocRow = async (sb, id) => {
+    const { data, error } = await sb
+      .from("site_items")
+      .select("id,image_url,updated_at,is_active")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw new Error(`Kayıt doğrulanamadı: ${error.message}`);
+    if (!data) throw new Error("Kayıt yazıldı görünüyor ama okunamadı. Yetki veya RLS politikasını kontrol edin.");
+    const doc = CMS().parseDocRow(data);
+    if (!doc || !Array.isArray(doc.sections)) {
+      throw new Error("Kayıt okundu fakat CMS belgesi geçersiz.");
+    }
+    return doc;
+  };
+
+  const mirrorToStorage = async (sb, kind, doc) => {
+    try {
+      const path = kind === "published" ? "cms/published.json" : "cms/draft.json";
+      const blob = new Blob([JSON.stringify(doc)], { type: "application/json" });
+      const { error } = await sb.storage.from("media").upload(path, blob, {
+        upsert: true,
+        contentType: "application/json",
+        cacheControl: "60",
+      });
+      if (error) return { ok: false, message: error.message };
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err.message || String(err) };
+    }
+  };
+
   const loadDocs = async (sb) => {
-    const { DOC_PUBLISHED, DOC_DRAFT, parseDocRow, normalizeDoc } = CMS();
+    const { DOC_PUBLISHED, DOC_DRAFT, parseDocRow, normalizeDoc, packDocRow, clone } = CMS();
     const { data, error } = await sb
       .from("site_items")
       .select("id,image_url,updated_at,is_active")
       .in("id", [DOC_PUBLISHED, DOC_DRAFT]);
     if (error) throw new Error(`İçerik okunamadı: ${error.message}`);
     const rows = data || [];
-    const pub = parseDocRow(rows.find((r) => r.id === DOC_PUBLISHED));
-    const dr = parseDocRow(rows.find((r) => r.id === DOC_DRAFT));
+    let pub = parseDocRow(rows.find((r) => r.id === DOC_PUBLISHED));
+    let dr = parseDocRow(rows.find((r) => r.id === DOC_DRAFT));
+
+    // First admin session: bootstrap missing CMS documents from the built-in seed.
+    // Without these rows the public site ignores admin edits and always shows the seed.
+    if (!pub && !dr) {
+      const seedDoc = normalizeDoc(window.__SELENA_CMS_SEED__);
+      seedDoc.updatedAt = new Date().toISOString();
+      toast("İlk kurulum: yerleşik içerik veritabanına yazılıyor…", "warn");
+      const pubPayload = packDocRow(DOC_PUBLISHED, seedDoc, { draft: false });
+      const draftPayload = packDocRow(DOC_DRAFT, seedDoc, { draft: true });
+      const { error: pubErr } = await sb.from("site_items").upsert(pubPayload, { onConflict: "id" });
+      if (pubErr) {
+        throw new Error(
+          `Yayın belgesi oluşturulamadı: ${pubErr.message}. Yönetici yetkisini ve site_items yazma iznini kontrol edin.`
+        );
+      }
+      const { error: draftErr } = await sb.from("site_items").upsert(draftPayload, { onConflict: "id" });
+      if (draftErr) {
+        throw new Error(`Taslak belgesi oluşturulamadı: ${draftErr.message}`);
+      }
+      pub = await verifyDocRow(sb, DOC_PUBLISHED);
+      dr = await verifyDocRow(sb, DOC_DRAFT);
+      await mirrorToStorage(sb, "published", pub);
+      await mirrorToStorage(sb, "draft", dr);
+      toast("Kurulum tamam. Artık kaydet / yayınla siteyi günceller.", "ok");
+      sourceLabel = "veritabanı";
+    } else {
+      sourceLabel = pub || dr ? "veritabanı" : "yerleşik örnek";
+    }
+
     publishedSnapshot = pub || normalizeDoc(window.__SELENA_CMS_SEED__);
-    draft = CMS().clone(dr || publishedSnapshot);
+    draft = clone(dr || publishedSnapshot);
     CMS().sortInPlace(draft);
     if (!activeSectionId && draft.sections[0]) activeSectionId = draft.sections[0].id;
-    setDirty(Boolean(dr) && JSON.stringify(dr) !== JSON.stringify(publishedSnapshot));
+    if (!pub) {
+      toast(
+        "Uyarı: Yayın belgesi yok. Ziyaretçiler yerleşik örneği görüyor. Değişikliklerin sitede görünmesi için Yayınla’ya basın.",
+        "warn"
+      );
+      sourceLabel = dr ? "yalnızca taslak" : "yerleşik örnek";
+    }
+    setDirty(Boolean(dr && pub) && JSON.stringify(dr) !== JSON.stringify(publishedSnapshot));
   };
 
   const saveDoc = async (kind) => {
     const sb = ensureClient();
-    if (!sb) return;
+    if (!sb) throw new Error("Bağlantı kurulamadı.");
     await requireAdmin(sb);
     const { DOC_PUBLISHED, DOC_DRAFT, packDocRow, clone, sortInPlace } = CMS();
     sortInPlace(draft);
@@ -143,16 +218,41 @@
     const id = kind === "published" ? DOC_PUBLISHED : DOC_DRAFT;
     const payload = packDocRow(id, draft, { draft: kind !== "published" });
     const { error } = await sb.from("site_items").upsert(payload, { onConflict: "id" });
-    if (error) throw new Error(`Kayıt başarısız: ${error.message}`);
+    if (error) throw new Error(`Kayıt başarısız — veritabanına yazılamadı: ${error.message}`);
+
+    // Never claim success without a verified read-back.
+    const verified = await verifyDocRow(sb, id);
+    const mirror = await mirrorToStorage(sb, kind === "published" ? "published" : "draft", verified);
+    sourceLabel = "veritabanı";
 
     if (kind === "published") {
-      publishedSnapshot = clone(draft);
-      await sb.from("site_items").upsert(packDocRow(DOC_DRAFT, draft, { draft: true }), { onConflict: "id" });
+      publishedSnapshot = clone(verified);
+      const draftPayload = packDocRow(DOC_DRAFT, verified, { draft: true });
+      const { error: draftErr } = await sb.from("site_items").upsert(draftPayload, { onConflict: "id" });
+      if (draftErr) {
+        setDirty(true);
+        throw new Error(
+          `Site yayınlandı fakat taslak senkronu başarısız: ${draftErr.message}. Yayın belgesini kontrol edin.`
+        );
+      }
+      await verifyDocRow(sb, DOC_DRAFT);
+      await mirrorToStorage(sb, "draft", verified);
       setDirty(false);
-      toast("Yayınlama tamamlandı. Site güncellendi.", "ok");
+      toast(
+        mirror.ok
+          ? "Yayınlama doğrulandı. Site güncellendi."
+          : `Yayınlama doğrulandı (depolama yedeği atlandı: ${mirror.message}). Site güncellendi.`,
+        mirror.ok ? "ok" : "warn"
+      );
     } else {
+      draft = clone(verified);
       setDirty(false);
-      toast("Değişiklikler kaydedildi (henüz yayında değil).", "ok");
+      toast(
+        mirror.ok
+          ? "Taslak kaydı doğrulandı (henüz yayında değil)."
+          : `Taslak kaydı doğrulandı (depolama yedeği atlandı: ${mirror.message}).`,
+        mirror.ok ? "ok" : "warn"
+      );
     }
     renderAll();
   };
@@ -270,6 +370,7 @@
             </div>
 
             <label class="toggle"><input data-f="showSectionTitle" type="checkbox" ${sec.showSectionTitle ? "checked" : ""}> Alan başlığını sitede göster</label>
+            ${hint("Yalnızca alan başlığı metnini açar/kapatır. Görselin içine gömülü yazılar (ör. Telegram afişindeki metin) bu kutudan gizlenmez; bunun için görseli değiştirin veya buton/logo kutularını kapatın.")}
 
             <div class="cat-title">Alan arka plan görseli</div>
             <div class="upload-row">
@@ -304,13 +405,16 @@
           });
           return;
         }
-        if (f === "showSectionTitle") sec.showSectionTitle = el.checked;
+        if (f === "showSectionTitle") sec.showSectionTitle = el.checked === true;
         else if (f === "colsDesktop" || f === "colsMobile" || f === "gap") sec[f] = Number(el.value);
         else if (f === "layout") sec.layout = el.value;
         else if (f === "accent" || f === "border" || f === "background") {
           /* handled by color pair */
         } else sec[f] = el.value;
         setDirty(true);
+        if (activeTab === "preview" || f === "showSectionTitle" || f === "layout" || f === "visible") {
+          refreshLivePreview();
+        }
       };
 
       card.querySelectorAll("[data-f]").forEach((el) => {
