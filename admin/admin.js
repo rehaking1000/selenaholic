@@ -1,103 +1,50 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
-
-  const SECTIONS = [
-    { id: "banner", title: "Bannerlar", blurb: "Kaydırmalı arka plan (+ opsiyonel logo)" },
-    {
-      id: "community",
-      title: "Topluluk şeritleri",
-      blurb:
-        "Bağımsız kontrol: bölüm görünürlüğü, ikon, başlık, katıl butonu, bağlantı, arka plan. Buton yazısını boş kaydedin → buton kaybolur. Başlık+buton+ikon boş + arka plan var → yalnızca banner.",
-    },
-    { id: "featured", title: "Öne çıkanlar", blurb: "Logo + kart arka planı" },
-    { id: "cells", title: "Topluluk hücreleri", blurb: "Logo + hücre arka planı" },
-    { id: "top", title: "Top sponsorlar", blurb: "Logo + kart sanatı" },
-    { id: "ana", title: "Ana sponsorlar", blurb: "Logo + kart sanatı" },
-    { id: "gold", title: "Gold alanlar", blurb: "Logo + kart arka planı" },
-    { id: "sponsor", title: "Sponsor alanları", blurb: "Logo + kart arka planı" },
-  ];
-
-  // Dimensions verified against CSS aspect ratios / placements (px).
-  const SLOT_META = {
-    banner_1: { logo: "320×120", bg: "1598×638", ratio: "799:319" },
-    banner_2: { logo: "320×120", bg: "1598×638", ratio: "799:319" },
-    banner_3: { logo: "320×120", bg: "1598×638", ratio: "799:319" },
-    community_1: { logo: "240×240", bg: "1838×238", ratio: "919:119" },
-    community_2: { logo: "240×240", bg: "1838×238", ratio: "919:119" },
-    feat_1: { logo: "480×160", bg: "1400×400", ratio: "7:2" },
-    feat_2: { logo: "480×160", bg: "1400×400", ratio: "7:2" },
-    feat_3: { logo: "480×160", bg: "1400×400", ratio: "7:2" },
-    cell_1: { logo: "400×200", bg: "600×400", ratio: "3:2" },
-    cell_2: { logo: "400×200", bg: "600×400", ratio: "3:2" },
-    cell_3: { logo: "400×200", bg: "600×400", ratio: "3:2" },
-    cell_4: { logo: "400×200", bg: "600×400", ratio: "3:2" },
-    top_1: { logo: "400×120", bg: "718×898", ratio: "359:449" },
-    top_2: { logo: "400×120", bg: "718×898", ratio: "359:449" },
-    ana_1: { logo: "400×120", bg: "718×898", ratio: "359:449" },
-    ana_2: { logo: "400×120", bg: "718×898", ratio: "359:449" },
-    ana_3: { logo: "400×120", bg: "718×898", ratio: "359:449" },
-    gold_1: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    gold_2: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    gold_3: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    gold_4: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    gold_5: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    gold_6: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    sponsor_1: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    sponsor_2: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    sponsor_3: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    sponsor_4: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    sponsor_5: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    sponsor_6: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    sponsor_7: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    sponsor_8: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    sponsor_9: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-    sponsor_10: { logo: "400×160", bg: "800×500", ratio: "8:5" },
-  };
-
-  const MAX_EDGE = { logo: 900, bg: 1920 };
-  const MAX_BYTES = { logo: 8 * 1024 * 1024, bg: 12 * 1024 * 1024, gif: 5 * 1024 * 1024 };
-  const MIN_EDGE = { logo: 32, bg: 64 };
-  const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
   const loginView = $("#login-view");
   const adminView = $("#admin-view");
-  const listEl = $("#list");
-  const catNav = $("#cat-nav");
   const toastEl = $("#toast");
   const loginError = $("#login-error");
   const configHint = $("#config-hint");
+  const statusLine = $("#status-line");
 
   let supabaseUrl = "";
   let supabaseAnonKey = "";
   let configured = false;
   let client = null;
-  let items = [];
-  let pending = {};
-  let pendingRemove = {};
-  let objectUrls = {};
-  let activeSection = "banner";
+  let draft = null;
+  let publishedSnapshot = null;
+  let dirty = false;
+  let activeTab = "sections";
+  let activeSectionId = null;
+  let selectedItemId = null;
+  let previewVp = "desktop";
   let toastTimer = 0;
-  let supportsSplitColumns = true;
-  let supportsOccupancyColumn = true;
-  let supportsButtonTextColumn = true;
 
-  const metaFor = (id) => SLOT_META[id] || { logo: "400×160", bg: "1200×800", ratio: "—" };
+  const escapeHtml = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  const escapeAttr = (s) => escapeHtml(s).replace(/'/g, "&#39;");
 
-  const toast = (msg, kind = "") => {
-    toastEl.hidden = !msg;
+  const toast = (msg, kind = "ok") => {
+    toastEl.hidden = false;
+    toastEl.className = `toast ${kind}`;
     toastEl.textContent = msg || "";
-    toastEl.className = "toast" + (kind ? " " + kind : "");
     clearTimeout(toastTimer);
-    if (msg) toastTimer = setTimeout(() => (toastEl.hidden = true), 5200);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 4200);
   };
 
-  const showLogin = () => {
-    loginView.hidden = false;
-    adminView.hidden = true;
-  };
-  const showAdmin = () => {
-    loginView.hidden = true;
-    adminView.hidden = false;
+  const setDirty = (on) => {
+    dirty = on;
+    statusLine.textContent = on
+      ? "Taslak · kaydedilmemiş değişiklikler var"
+      : "Taslak · kaydedildi (yayın için Yayınla’ya basın)";
   };
 
   const ensureClient = () => {
@@ -113,751 +60,676 @@
   const requireAdmin = async (sb) => {
     const { data: userData, error: userErr } = await sb.auth.getUser();
     if (userErr || !userData?.user) throw new Error("Oturum bulunamadı. Lütfen yeniden giriş yapın.");
-    const { data, error } = await sb.from("admins").select("user_id").eq("user_id", userData.user.id).maybeSingle();
-    if (error) throw error;
-    if (!data) {
-      await sb.auth.signOut();
-      throw new Error("Bu hesap yönetici değil. Yalnızca admins tablosundaki kullanıcılar kaydedebilir.");
-    }
+    const { data: ok, error } = await sb.rpc("is_admin");
+    if (error) throw new Error(`Yetki kontrolü başarısız: ${error.message}`);
+    if (!ok) throw new Error("Bu hesap yönetici değil.");
     return userData.user;
   };
 
-  const keyOf = (id, role) => `${id}:${role}`;
-  const revoke = (id, role) => {
-    const k = keyOf(id, role);
-    if (objectUrls[k]) {
-      URL.revokeObjectURL(objectUrls[k]);
-      delete objectUrls[k];
-    }
+  const CMS = () => window.SelenaCMS;
+
+  const loadDocs = async (sb) => {
+    const { DOC_PUBLISHED, DOC_DRAFT, parseDocRow, normalizeDoc } = CMS();
+    const { data, error } = await sb
+      .from("site_items")
+      .select("id,image_url,updated_at,is_active")
+      .in("id", [DOC_PUBLISHED, DOC_DRAFT]);
+    if (error) throw new Error(`CMS okunamadı: ${error.message}`);
+    const rows = data || [];
+    const pub = parseDocRow(rows.find((r) => r.id === DOC_PUBLISHED));
+    const dr = parseDocRow(rows.find((r) => r.id === DOC_DRAFT));
+    publishedSnapshot = pub || normalizeDoc(window.__SELENA_CMS_SEED__);
+    draft = CMS().clone(dr || publishedSnapshot);
+    CMS().sortInPlace(draft);
+    if (!activeSectionId && draft.sections[0]) activeSectionId = draft.sections[0].id;
+    setDirty(Boolean(dr) && JSON.stringify(dr) !== JSON.stringify(publishedSnapshot));
   };
 
-  const escapeHtml = (s) =>
-    String(s ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  const escapeAttr = (s) => escapeHtml(s).replace(/'/g, "&#39;");
+  const saveDoc = async (kind) => {
+    const sb = ensureClient();
+    if (!sb) return;
+    await requireAdmin(sb);
+    const { DOC_PUBLISHED, DOC_DRAFT, packDocRow, clone, sortInPlace } = CMS();
+    sortInPlace(draft);
+    draft.updatedAt = new Date().toISOString();
+    const id = kind === "published" ? DOC_PUBLISHED : DOC_DRAFT;
+    const payload = packDocRow(id, draft, { draft: kind !== "published" });
+    // Keep logo/bg columns null for CMS docs
+    payload.logo_url = null;
+    payload.background_image_url = null;
+    const { error } = await sb.from("site_items").upsert(payload, { onConflict: "id" });
+    if (error) throw new Error(`Kayıt başarısız: ${error.message}`);
 
-  const parsePacked = (raw) => {
-    const s = String(raw || "").trim();
-    if (!s.startsWith("{")) return null;
-    try {
-      const j = JSON.parse(s);
-      if (j && (j.v === 2 || "logo" in j || "bg" in j || "btn" in j || "occupied" in j)) return j;
-    } catch (_) {}
+    if (kind === "published") {
+      publishedSnapshot = clone(draft);
+      // Clear draft row to match published
+      const draftPayload = packDocRow(DOC_DRAFT, draft, { draft: true });
+      draftPayload.logo_url = null;
+      draftPayload.background_image_url = null;
+      await sb.from("site_items").upsert(draftPayload, { onConflict: "id" });
+      setDirty(false);
+      toast("Yayınlandı. Public site yeni içeriği kullanacak.", "ok");
+    } else {
+      setDirty(false);
+      toast("Taslak kaydedildi (henüz yayında değil).", "ok");
+    }
+    renderAll();
+  };
+
+  const uploadImage = async (file, folder) => {
+    const sb = ensureClient();
+    if (!sb) throw new Error("Supabase yok");
+    await requireAdmin(sb);
+    const prepared = await window.SelenaImage.prepareImageFile(file);
+    const ext = (prepared.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    const path = `${folder}/${Date.now()}.${ext}`;
+    const { error } = await sb.storage.from("media").upload(path, prepared, {
+      cacheControl: "60",
+      upsert: true,
+      contentType: prepared.type || "image/png",
+    });
+    if (error) throw new Error(`Yükleme başarısız: ${error.message}`);
+    const { data } = sb.storage.from("media").getPublicUrl(path);
+    if (!data?.publicUrl) throw new Error("Public URL alınamadı");
+    const url = `${String(data.publicUrl).split("?")[0]}?v=${Date.now()}`;
+    return { url, meta: prepared.__meta || null };
+  };
+
+  const confirmDanger = (msg) => window.confirm(msg);
+
+  const findSection = (id) => draft.sections.find((s) => s.id === id);
+  const findItem = (id) => {
+    for (const s of draft.sections) {
+      const it = s.items.find((x) => x.id === id);
+      if (it) return { section: s, item: it };
+    }
     return null;
   };
 
-  const normalizeItem = (row) => {
-    const item = { ...row };
-    const packed = parsePacked(item.image_url);
-    if (packed) {
-      if (!item.logo_url) item.logo_url = packed.logo || null;
-      if (!item.background_image_url) item.background_image_url = packed.bg || null;
-      if (typeof item.is_occupied !== "boolean" && typeof packed.occupied === "boolean") {
-        item.is_occupied = packed.occupied;
-      }
-      if (typeof item.button_text !== "string" && typeof packed.btn === "string") {
-        item.button_text = packed.btn;
-      }
-    } else if (!item.logo_url && !item.background_image_url && item.image_url) {
-      if (["banner", "top", "ana"].includes(item.section)) item.background_image_url = item.image_url;
-      else item.logo_url = item.image_url;
-    }
-    if (typeof item.is_occupied !== "boolean") {
-      // Sensible defaults for known sold placements until admin sets the flag.
-      item.is_occupied = ["banner_1", "feat_1", "top_1", "gold_1"].includes(item.id);
-    }
-    if (typeof item.button_text !== "string") item.button_text = null;
-    return item;
-  };
+  /* ---------------- render sections tab ---------------- */
+  const renderSections = () => {
+    const root = $("#sections-list");
+    root.innerHTML = "";
+    CMS().sortInPlace(draft);
+    draft.sections.forEach((sec) => {
+      const card = document.createElement("article");
+      card.className = "cms-admin-card";
+      card.draggable = true;
+      card.dataset.sectionId = sec.id;
+      card.innerHTML = `
+        <div class="row">
+          <div>
+            <h3>${escapeHtml(sec.name)}</h3>
+            <p class="muted small">${escapeHtml(sec.layout)} · ${sec.items.length} öğe · ${sec.visible ? "görünür" : "gizli"}</p>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn soft" data-act="add-item">+ ADD SPONSOR</button>
+            <button type="button" class="btn ghost" data-act="up">↑</button>
+            <button type="button" class="btn ghost" data-act="down">↓</button>
+            <button type="button" class="btn ghost" data-act="dup">Duplicate</button>
+            <button type="button" class="btn ghost" data-act="toggle">${sec.visible ? "Hide" : "Show"}</button>
+            <button type="button" class="btn danger" data-act="del">Delete</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <label>Bölüm adı<input data-f="name" type="text" value="${escapeAttr(sec.name)}"></label>
+          <label>Açıklama<input data-f="description" type="text" value="${escapeAttr(sec.description || "")}"></label>
+          <label>İkon<input data-f="icon" type="text" value="${escapeAttr(sec.icon || "")}"></label>
+          <label>Layout
+            <select data-f="layout">
+              ${CMS().LAYOUTS.map((l) => `<option value="${l}" ${sec.layout === l ? "selected" : ""}>${l}</option>`).join("")}
+            </select>
+          </label>
+          <label>Masaüstü kolon<input data-f="colsDesktop" type="number" min="1" max="8" value="${sec.colsDesktop}"></label>
+          <label>Mobil kolon<input data-f="colsMobile" type="number" min="1" max="4" value="${sec.colsMobile}"></label>
+          <label>Boşluk (px)<input data-f="gap" type="number" min="0" max="64" value="${sec.gap}"></label>
+          <label>Accent color<input data-f="accent" type="text" value="${escapeAttr(sec.colors.accent || "")}" placeholder="#e8b4a0"></label>
+          <label>Border color<input data-f="border" type="text" value="${escapeAttr(sec.colors.border || "")}"></label>
+          <label>Background color<input data-f="background" type="text" value="${escapeAttr(sec.colors.background || "")}"></label>
+        </div>
+        <label class="toggle"><input data-f="showSectionTitle" type="checkbox" ${sec.showSectionTitle ? "checked" : ""}> Bölüm başlığını göster</label>
+        <div class="row">
+          <label>Bölüm arka plan görseli
+            <input data-f="bgfile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+          </label>
+          <button type="button" class="btn ghost" data-act="clear-bg" ${sec.backgroundImage ? "" : "hidden"}>Arka planı kaldır</button>
+        </div>
+        ${sec.backgroundImage ? `<img class="thumb" src="${escapeAttr(sec.backgroundImage)}" alt="">` : ""}
+      `;
 
-  const packImageUrl = (logo, bg, occupied, buttonText) =>
-    JSON.stringify({
-      v: 2,
-      logo: logo || null,
-      bg: bg || null,
-      occupied: Boolean(occupied),
-      // Preserve empty string (hide button). null = default "Dolu".
-      btn: typeof buttonText === "string" ? buttonText : null,
-    });
-
-  const currentUrl = (item, role) => {
-    const rem = pendingRemove[item.id] || {};
-    if (rem[role]) return "";
-    const k = keyOf(item.id, role);
-    if (objectUrls[k]) return objectUrls[k];
-    return role === "logo" ? item.logo_url || "" : item.background_image_url || "";
-  };
-
-  const loadImage = (file) =>
-    new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve(img);
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(
-          new Error(
-            `Görsel okunamadı. Dosya bozuk olabilir veya desteklenmeyen bir biçimdir (${file.type || "bilinmeyen tip"}).`
-          )
-        );
-      };
-      img.src = url;
-    });
-
-  const canvasToBlob = (canvas, type, quality) =>
-    new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-
-  const formatBytes = (n) => {
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  };
-
-  const prepareImageFile = async (file, role, meta) => {
-    const roleLabel = role === "logo" ? "logo" : "arka plan";
-    const suggested = role === "logo" ? meta.logo : meta.bg;
-
-    if (!file) {
-      throw new Error(`Dosya seçilmedi. ${roleLabel} için bir görsel seçin.`);
-    }
-
-    const type = String(file.type || "").toLowerCase();
-    if (!ALLOWED.includes(type)) {
-      throw new Error(
-        `Desteklenmeyen dosya biçimi: “${type || file.name.split(".").pop() || "bilinmiyor"}”. ` +
-          `${roleLabel} için yalnızca JPG, PNG, WEBP veya GIF yükleyin. Önerilen boyut: ${suggested} px.`
-      );
-    }
-
-    const maxBytes = type === "image/gif" ? MAX_BYTES.gif : MAX_BYTES[role] || MAX_BYTES.bg;
-    if (file.size > maxBytes) {
-      throw new Error(
-        `Dosya çok büyük (${formatBytes(file.size)}). ` +
-          `${roleLabel.toUpperCase()} için üst sınır ${formatBytes(maxBytes)}. ` +
-          `Önerilen piksel boyutu: ${suggested}. Lütfen daha küçük bir dosya seçin veya sıkıştırın.`
-      );
-    }
-
-    // Animated GIF: keep as-is (no canvas re-encode) to preserve frames.
-    if (type === "image/gif") {
-      return file;
-    }
-
-    let img;
-    try {
-      img = await loadImage(file);
-    } catch (err) {
-      throw err;
-    }
-
-    const minEdge = MIN_EDGE[role] || 32;
-    if (img.width < minEdge || img.height < minEdge) {
-      throw new Error(
-        `Görsel çok küçük (${img.width}×${img.height} px). ` +
-          `${roleLabel} için en az ${minEdge}×${minEdge} px gerekir. Önerilen: ${suggested} px.`
-      );
-    }
-
-    const maxEdge = MAX_EDGE[role] || 1600;
-    const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
-    const width = Math.max(1, Math.round(img.width * scale));
-    const height = Math.max(1, Math.round(img.height * scale));
-    const resized = scale < 1;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d", { alpha: true });
-    // Preserve transparency — never fill with an opaque color before draw.
-    ctx.clearRect(0, 0, width, height);
-    ctx.drawImage(img, 0, 0, width, height);
-
-    let outType =
-      role === "logo"
-        ? type === "image/png"
-          ? "image/png"
-          : type === "image/jpeg"
-            ? "image/jpeg"
-            : "image/webp"
-        : type === "image/png"
-          ? "image/png"
-          : "image/webp";
-
-    let blob = await canvasToBlob(canvas, outType, role === "logo" ? 0.92 : 0.84);
-    if (!blob) blob = await canvasToBlob(canvas, "image/png");
-    if (!blob) {
-      throw new Error(
-        `Görsel işlenemedi (${img.width}×${img.height}). Tarayıcı bu biçimi dönüştüremedi. PNG deneyin.`
-      );
-    }
-
-    if (blob.size > 5 * 1024 * 1024) {
-      const fallbackType = role === "logo" && type === "image/png" ? "image/webp" : role === "logo" ? "image/webp" : "image/jpeg";
-      const smaller = await canvasToBlob(canvas, fallbackType, 0.72);
-      if (smaller && smaller.size < blob.size) {
-        blob = smaller;
-        outType = fallbackType;
-      }
-    }
-
-    if (blob.size > 5 * 1024 * 1024) {
-      throw new Error(
-        `Sıkıştırma sonrası dosya hâlâ çok büyük (${formatBytes(blob.size)}, limit 5 MB). ` +
-          `Daha düşük çözünürlüklü bir ${roleLabel} kullanın. Önerilen: ${suggested} px.`
-      );
-    }
-
-    const ext = outType.includes("png") ? "png" : outType.includes("webp") ? "webp" : "jpg";
-    const base = (file.name.replace(/\.[^.]+$/, "") || role).slice(0, 40);
-    const prepared = new File([blob], `${base}-${role}.${ext}`, { type: outType, lastModified: Date.now() });
-    prepared.__meta = {
-      width,
-      height,
-      originalWidth: img.width,
-      originalHeight: img.height,
-      resized,
-      suggested,
-      role,
-    };
-    return prepared;
-  };
-
-  // Expose for automated verification / debugging (no secrets).
-  window.__SELENA_ADMIN_TEST__ = {
-    prepareImageFile,
-    SLOT_META,
-    ALLOWED,
-    packImageUrl,
-    normalizeItem,
-  };
-
-  const renderNav = () => {
-    catNav.innerHTML = "";
-    SECTIONS.forEach((sec) => {
-      const count = items.filter((i) => i.section === sec.id).length;
-      if (!count) return;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = `${sec.title} (${count})`;
-      btn.className = sec.id === activeSection ? "active" : "";
-      btn.addEventListener("click", () => {
-        activeSection = sec.id;
-        renderNav();
-        renderList();
-        document.getElementById(`sec-${sec.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.querySelectorAll("[data-f]").forEach((el) => {
+        const apply = async () => {
+          const f = el.getAttribute("data-f");
+          if (f === "bgfile") {
+            const file = el.files?.[0];
+            if (!file) return;
+            try {
+              const { url } = await uploadImage(file, `sections/${sec.id}`);
+              sec.backgroundImage = url;
+              setDirty(true);
+              renderSections();
+              toast("Bölüm görseli yüklendi", "ok");
+            } catch (err) {
+              toast(err.message, "err");
+            }
+            return;
+          }
+          if (f === "showSectionTitle") sec.showSectionTitle = el.checked;
+          else if (f === "colsDesktop" || f === "colsMobile" || f === "gap") sec[f] = Number(el.value);
+          else if (f === "accent" || f === "border" || f === "background") sec.colors[f] = el.value.trim();
+          else if (f === "layout") sec.layout = el.value;
+          else sec[f] = el.value;
+          setDirty(true);
+        };
+        el.addEventListener(el.type === "file" ? "change" : "change", apply);
+        if (el.tagName === "INPUT" && el.type === "text") el.addEventListener("input", () => setDirty(true));
       });
-      catNav.appendChild(btn);
+
+      card.querySelectorAll("[data-act]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const act = btn.getAttribute("data-act");
+          if (act === "add-item") {
+            const it = CMS().defaultItem({
+              name: `${sec.name} sponsor`,
+              sortOrder: (sec.items.length + 1) * 10,
+              displayMode: sec.layout === "carousel" || sec.layout === "full_banner" ? "image_only" : "custom",
+              showTitle: false,
+              showButton: false,
+            });
+            sec.items.push(it);
+            activeSectionId = sec.id;
+            setDirty(true);
+            switchTab("items");
+            renderAll();
+            toast("Sponsor eklendi", "ok");
+          } else if (act === "up") {
+            CMS().reorderSection(draft, sec.id, -1);
+            setDirty(true);
+            renderSections();
+          } else if (act === "down") {
+            CMS().reorderSection(draft, sec.id, 1);
+            setDirty(true);
+            renderSections();
+          } else if (act === "dup") {
+            const copy = CMS().normalizeSection({
+              ...CMS().clone(sec),
+              id: CMS().uid("sec"),
+              key: CMS().uid("key"),
+              name: `${sec.name} kopya`,
+              items: sec.items.map((it) => ({
+                ...CMS().clone(it),
+                id: CMS().uid("item"),
+                name: `${it.name} kopya`,
+              })),
+            });
+            draft.sections.push(copy);
+            setDirty(true);
+            renderSections();
+          } else if (act === "toggle") {
+            sec.visible = !sec.visible;
+            setDirty(true);
+            renderSections();
+          } else if (act === "clear-bg") {
+            sec.backgroundImage = null;
+            setDirty(true);
+            renderSections();
+          } else if (act === "del") {
+            if (!confirmDanger(`“${sec.name}” bölümü ve içindeki tüm sponsorlar silinsin mi?`)) return;
+            draft.sections = draft.sections.filter((s) => s.id !== sec.id);
+            if (activeSectionId === sec.id) activeSectionId = draft.sections[0]?.id || null;
+            setDirty(true);
+            renderAll();
+          }
+        });
+      });
+
+      // drag reorder sections
+      card.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("text/section-id", sec.id);
+      });
+      card.addEventListener("dragover", (e) => e.preventDefault());
+      card.addEventListener("drop", (e) => {
+        e.preventDefault();
+        const fromId = e.dataTransfer.getData("text/section-id");
+        if (!fromId || fromId === sec.id) return;
+        const from = draft.sections.findIndex((s) => s.id === fromId);
+        const to = draft.sections.findIndex((s) => s.id === sec.id);
+        if (from < 0 || to < 0) return;
+        const [moved] = draft.sections.splice(from, 1);
+        draft.sections.splice(to, 0, moved);
+        draft.sections.forEach((s, i) => {
+          s.sortOrder = (i + 1) * 10;
+        });
+        setDirty(true);
+        renderSections();
+      });
+
+      root.appendChild(card);
     });
   };
 
-  const dropZone = (item, role, label, sub, size) => {
-    const src = currentUrl(item, role);
-    const fit = role === "logo" ? "fit-contain" : "fit-cover";
-    const has = Boolean(src);
-    return `<div class="drop" data-role="${role}">
-      <div class="drop-preview" data-preview="${role}">
-        ${has ? `<img class="${fit}" src="${escapeAttr(src)}" alt="">` : `<div class="empty">${escapeHtml(label)}<br><strong>${escapeHtml(size)} px</strong></div>`}
-      </div>
-      <p class="drop-title">${escapeHtml(label)}</p>
-      <p class="drop-sub">${escapeHtml(sub)}</p>
-      <p class="dims-pair">Önerilen: <strong>${escapeHtml(size)} px</strong>${metaFor(item.id).ratio ? ` · oran <strong>${escapeHtml(metaFor(item.id).ratio)}</strong>` : ""}</p>
-      <p class="dims-hint">JPG · PNG · WEBP · GIF · büyük görseller orantılı küçültülür (bozulmadan) · PNG şeffaflığı korunur · uyumsuz boyutta uyarı gösterilir</p>
-      <div class="file-hit">
-        <button type="button" class="btn soft" data-pick="${role}">Dosya seç</button>
-        <input type="file" accept="image/png,image/webp,image/jpeg,image/gif" data-file="${role}">
-      </div>
-      <div class="drop-actions">
-        <button type="button" class="btn ghost" data-clear-pending="${role}" ${(pending[item.id] && pending[item.id][role]) ? "" : "hidden"}>İptal</button>
-        <button type="button" class="btn ghost" data-remove="${role}" ${has ? "" : "hidden"}>Kaldır</button>
-      </div>
-      <p class="role-error" data-role-error="${role}" hidden></p>
-    </div>`;
+  /* ---------------- items tab ---------------- */
+  const fillSectionSelect = () => {
+    const sel = $("#items-section-select");
+    sel.innerHTML = draft.sections
+      .map((s) => `<option value="${escapeAttr(s.id)}" ${s.id === activeSectionId ? "selected" : ""}>${escapeHtml(s.name)}</option>`)
+      .join("");
   };
 
-  const setRoleError = (card, role, msg) => {
-    const el = card.querySelector(`[data-role-error="${role}"]`);
-    if (!el) return;
-    if (msg) {
-      el.hidden = false;
-      el.textContent = msg;
-    } else {
-      el.hidden = true;
-      el.textContent = "";
+  const renderItems = () => {
+    fillSectionSelect();
+    const root = $("#items-list");
+    root.innerHTML = "";
+    const sec = findSection(activeSectionId);
+    if (!sec) {
+      root.innerHTML = `<p class="muted">Önce bir bölüm oluşturun.</p>`;
+      return;
     }
-  };
-
-  const renderList = () => {
-    listEl.innerHTML = "";
-    SECTIONS.forEach((sec) => {
-      const group = items.filter((i) => i.section === sec.id);
-      if (!group.length) return;
-      const wrap = document.createElement("section");
-      wrap.className = "section";
-      wrap.id = `sec-${sec.id}`;
-      wrap.innerHTML = `<div class="section-head"><h2>${escapeHtml(sec.title)}</h2><p>${escapeHtml(sec.blurb)}</p></div>`;
-
-      group.forEach((item) => {
-        const meta = metaFor(item.id);
+    sec.items
+      .slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .forEach((item) => {
         const card = document.createElement("article");
-        card.className = "card";
-        card.dataset.id = item.id;
+        card.className = "cms-admin-card";
+        card.draggable = true;
+        card.dataset.itemId = item.id;
+        const nw = item.image?.naturalWidth;
+        const nh = item.image?.naturalHeight;
         card.innerHTML = `
-          <div class="meta">
-            <div class="title-row">
-              <h3>${escapeHtml(item.label || item.id)}</h3>
-              <span class="badge ${item.is_active ? "" : "off"}" data-badge-active>${item.is_active ? "Aktif" : "Pasif"}</span>
-              <span class="badge ${item.is_occupied ? "occ" : "free"}" data-badge-occ>${item.is_occupied ? "Dolu" : "Müsait"}</span>
-            </div>
-            <p class="slot-id">Yerleşim: <code>${escapeHtml(item.id)}</code> · Logo <strong>${escapeHtml(meta.logo)}</strong> · Arka plan <strong>${escapeHtml(meta.bg)}</strong></p>
-            <div class="fields">
-              <label>Bağlantı URL
-                <input type="url" data-field="url" value="${escapeAttr(item.url || "")}" placeholder="https:// · boş = tıklanamaz">
-              </label>
-              <label>Başlık
-                <input type="text" data-field="title" value="${escapeAttr(item.title ?? "")}" placeholder="Boş kaydedilirse sitede tamamen gizlenir">
-              </label>
-              <label>${item.section === "community" ? "Eski CTA / açıklama (yedek)" : "Açıklama / CTA metni"}
-                <textarea data-field="subtitle" rows="2" placeholder="Boş kaydedilirse sitede gizlenir">${escapeHtml(item.subtitle ?? "")}</textarea>
-              </label>
-              <label>${item.section === "community" ? "Katıl butonu yazısı" : "Buton Yazısı"}
-                <input type="text" data-field="button_text" data-null-default="${typeof item.button_text === "string" ? "0" : "1"}" value="${escapeAttr(typeof item.button_text === "string" ? item.button_text : "")}" placeholder="${item.section === "community" ? "Özel metin yazın veya alanı silip kaydederek butonu gizleyin (varsayılan: eski CTA)" : "Özel metin · alanı silip kaydedince gizlenir · dokunulmazsa varsayılan Dolu/Yerini al"}" maxlength="48" autocomplete="off">
-              </label>
-              <p class="field-hint">${
-                item.section === "community"
-                  ? "Topluluk: boş başlık gizlenir. Katıl butonu yazısını bilerek boş kaydederseniz buton kaybolur (eski CTA metni kalsa bile). İkon+başlık+buton yok ve arka plan varsa yalnızca banner gösterilir. URL varsa banner tıklanabilir kalır."
-                  : "Boş başlık/açıklama/buton kaydı sitedeki metni siler (geri yüklenmez). Buton yazısı doluluk durumundan ve müsait sayaçlarından bağımsızdır."
-              }</p>
-              <div class="img-manage">
-                <h4>Görsel yönetimi (logo ve arka plan ayrıdır)</h4>
-                <div class="img-grid">
-                  ${dropZone(item, "logo", "Logo yükle", `Şeffaf PNG / WEBP · ${meta.logo} px`, meta.logo)}
-                  ${dropZone(item, "bg", "Arka plan yükle", `Kaplama görseli · ${meta.bg} px`, meta.bg)}
-                </div>
-              </div>
-              <label class="toggle">
-                <input type="checkbox" data-field="is_occupied" ${item.is_occupied ? "checked" : ""}>
-                Dolu / işgal edilmiş — “Yerini al” gizlenir (aktif/pasiften ve buton yazısından bağımsız)
-              </label>
-              <label class="toggle">
-                <input type="checkbox" data-field="is_active" ${item.is_active ? "checked" : ""}>
-                Sitede göster (aktif) — pasif kart tamamen gizlenir
-              </label>
+          <div class="row">
+            <div>
+              <h3>${escapeHtml(item.name)}</h3>
+              <p class="muted small">${escapeHtml(item.displayMode)} · ${item.visible ? "görünür" : "gizli"}</p>
+              <p class="dim-chip">${nw && nh ? `Orijinal görsel: <strong>${nw}×${nh} px</strong>` : "Görsel boyutu: henüz yok"}</p>
             </div>
             <div class="card-actions">
-              <button type="button" class="btn" data-save>Bu öğeyi kaydet</button>
+              <button type="button" class="btn ghost" data-act="up">↑</button>
+              <button type="button" class="btn ghost" data-act="down">↓</button>
+              <button type="button" class="btn ghost" data-act="dup">Duplicate</button>
+              <button type="button" class="btn ghost" data-act="toggle">${item.visible ? "Hide" : "Show"}</button>
+              <button type="button" class="btn danger" data-act="del">Delete</button>
             </div>
-            <p class="hint" data-row-status></p>
           </div>
+          <div class="grid-2">
+            <label>Sponsor adı<input data-f="name" type="text" value="${escapeAttr(item.name)}"></label>
+            <label>Görünüm modu
+              <select data-f="displayMode">
+                <option value="image_only" ${item.displayMode === "image_only" ? "selected" : ""}>IMAGE ONLY</option>
+                <option value="custom" ${item.displayMode === "custom" ? "selected" : ""}>CUSTOM CONTENT</option>
+              </select>
+            </label>
+            <label>Başlık<input data-f="title" type="text" value="${escapeAttr(item.title ?? "")}" placeholder="Boş = yok"></label>
+            <label>Açıklama<input data-f="description" type="text" value="${escapeAttr(item.description ?? "")}" placeholder="Boş = yok"></label>
+            <label>İkinci açıklama<input data-f="secondary" type="text" value="${escapeAttr(item.secondary ?? "")}"></label>
+            <label>Rozet<input data-f="badge" type="text" value="${escapeAttr(item.badge ?? "")}"></label>
+            <label>Buton yazısı<input data-f="buttonText" type="text" value="${escapeAttr(item.buttonText ?? "")}" placeholder="Boş = buton yok"></label>
+            <label>URL<input data-f="url" type="url" value="${escapeAttr(item.url ?? "")}" placeholder="https://"></label>
+            <label>Border color<input data-f="borderColor" type="text" value="${escapeAttr(item.borderColor ?? "")}"></label>
+            <label>Background color<input data-f="backgroundColor" type="text" value="${escapeAttr(item.backgroundColor ?? "")}"></label>
+            <label>Text color<input data-f="textColor" type="text" value="${escapeAttr(item.textColor ?? "")}"></label>
+            <label>Overlay opacity (0-1)<input data-f="overlayOpacity" type="number" min="0" max="1" step="0.05" value="${item.overlayOpacity ?? 0}"></label>
+            <label>Bölüme taşı
+              <select data-f="moveTo">
+                ${draft.sections.map((s) => `<option value="${escapeAttr(s.id)}" ${s.id === sec.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}
+              </select>
+            </label>
+          </div>
+          <div class="checks">
+            <label class="toggle"><input data-f="showLogo" type="checkbox" ${item.showLogo ? "checked" : ""}> Logo</label>
+            <label class="toggle"><input data-f="showTitle" type="checkbox" ${item.showTitle ? "checked" : ""}> Başlık</label>
+            <label class="toggle"><input data-f="showDescription" type="checkbox" ${item.showDescription ? "checked" : ""}> Açıklama</label>
+            <label class="toggle"><input data-f="showBadge" type="checkbox" ${item.showBadge ? "checked" : ""}> Rozet</label>
+            <label class="toggle"><input data-f="showButton" type="checkbox" ${item.showButton ? "checked" : ""}> Buton</label>
+            <label class="toggle"><input data-f="visible" type="checkbox" ${item.visible ? "checked" : ""}> Görünür</label>
+          </div>
+          <div class="grid-3">
+            <div>
+              <p class="drop-title">Banner / ana görsel</p>
+              ${item.bannerUrl ? `<img class="thumb" src="${escapeAttr(item.bannerUrl)}" alt="">` : `<div class="preview-frame empty">Banner yok</div>`}
+              <input data-up="bannerUrl" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+              <button type="button" class="btn ghost" data-clear="bannerUrl" ${item.bannerUrl ? "" : "hidden"}>Kaldır</button>
+            </div>
+            <div>
+              <p class="drop-title">Logo</p>
+              ${item.logoUrl ? `<img class="thumb" src="${escapeAttr(item.logoUrl)}" alt="">` : `<div class="preview-frame empty">Logo yok</div>`}
+              <input data-up="logoUrl" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+              <button type="button" class="btn ghost" data-clear="logoUrl" ${item.logoUrl ? "" : "hidden"}>Kaldır</button>
+            </div>
+            <div>
+              <p class="drop-title">Arka plan</p>
+              ${item.backgroundUrl ? `<img class="thumb" src="${escapeAttr(item.backgroundUrl)}" alt="">` : `<div class="preview-frame empty">Arka plan yok</div>`}
+              <input data-up="backgroundUrl" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+              <button type="button" class="btn ghost" data-clear="backgroundUrl" ${item.backgroundUrl ? "" : "hidden"}>Kaldır</button>
+            </div>
+          </div>
+          <details>
+            <summary>Gelişmiş görsel ayarları</summary>
+            <div class="grid-3" style="margin-top:10px">
+              <label>Fit
+                <select data-img="fit">
+                  <option value="auto" ${item.image.fit === "auto" ? "selected" : ""}>Auto Fit</option>
+                  <option value="contain" ${item.image.fit === "contain" ? "selected" : ""}>Contain</option>
+                  <option value="cover" ${item.image.fit === "cover" ? "selected" : ""}>Cover (kırpabilir)</option>
+                </select>
+              </label>
+              <label>Scale<input data-img="scale" type="number" min="0.2" max="3" step="0.05" value="${item.image.scale ?? 1}"></label>
+              <label>Padding<input data-img="padding" type="number" min="0" max="80" value="${item.image.padding ?? 0}"></label>
+              <label>Radius<input data-img="radius" type="number" min="0" max="40" value="${item.image.radius ?? 0}"></label>
+              <label>Yatay %<input data-img="positionX" type="number" min="0" max="100" value="${item.image.positionX ?? 50}"></label>
+              <label>Dikey %<input data-img="positionY" type="number" min="0" max="100" value="${item.image.positionY ?? 50}"></label>
+              <label>Custom aspect<input data-img="aspectRatio" type="text" value="${escapeAttr(item.image.aspectRatio ?? "")}" placeholder="16/9"></label>
+              <label>Custom width<input data-img="width" type="text" value="${escapeAttr(item.image.width ?? "")}"></label>
+              <label>Custom height<input data-img="height" type="text" value="${escapeAttr(item.image.height ?? "")}"></label>
+            </div>
+            <button type="button" class="btn ghost" data-act="reset-img" style="margin-top:8px">Reset Image Position</button>
+          </details>
         `;
 
-        const bindRole = (role) => {
-          const input = card.querySelector(`[data-file="${role}"]`);
-          const pick = card.querySelector(`[data-pick="${role}"]`);
-          pick?.addEventListener("click", () => input?.click());
-          input?.addEventListener("change", async () => {
+        const mark = () => setDirty(true);
+
+        card.querySelectorAll("[data-f]").forEach((el) => {
+          el.addEventListener("change", () => {
+            const f = el.getAttribute("data-f");
+            if (f === "moveTo") {
+              if (el.value !== sec.id) {
+                CMS().moveItem(draft, item.id, el.value);
+                activeSectionId = el.value;
+                mark();
+                renderItems();
+                toast("Sponsor taşındı", "ok");
+              }
+              return;
+            }
+            if (el.type === "checkbox") item[f] = el.checked;
+            else if (f === "overlayOpacity") item.overlayOpacity = Number(el.value);
+            else if (f === "displayMode") {
+              item.displayMode = el.value;
+              if (el.value === "image_only") {
+                item.showLogo = false;
+                item.showTitle = false;
+                item.showDescription = false;
+                item.showBadge = false;
+                item.showButton = false;
+                item.overlayOpacity = 0;
+                item.image.fit = "contain";
+              }
+              renderItems();
+            } else if (["title", "description", "secondary", "badge", "buttonText", "url", "borderColor", "backgroundColor", "textColor", "name"].includes(f)) {
+              const v = el.value;
+              item[f] = v.trim() === "" ? null : v;
+              if (f === "title") item.showTitle = item.title != null;
+              if (f === "description") item.showDescription = item.description != null;
+              if (f === "badge") item.showBadge = item.badge != null;
+              if (f === "buttonText") item.showButton = item.buttonText != null;
+            }
+            mark();
+          });
+        });
+
+        card.querySelectorAll("[data-img]").forEach((el) => {
+          el.addEventListener("change", () => {
+            const f = el.getAttribute("data-img");
+            let v = el.value;
+            if (["scale", "padding", "radius", "positionX", "positionY"].includes(f)) v = Number(v);
+            else if (v.trim() === "") v = null;
+            item.image[f] = v;
+            mark();
+          });
+        });
+
+        card.querySelectorAll("[data-up]").forEach((input) => {
+          input.addEventListener("change", async () => {
+            const key = input.getAttribute("data-up");
             const file = input.files?.[0];
             if (!file) return;
-            const status = card.querySelector("[data-row-status]");
-            setRoleError(card, role, "");
             try {
-              status.textContent = role === "logo" ? "Logo hazırlanıyor…" : "Arka plan hazırlanıyor…";
-              const prepared = await prepareImageFile(file, role, meta);
-              revoke(item.id, role);
-              pending[item.id] = pending[item.id] || {};
-              pending[item.id][role] = prepared;
-              pendingRemove[item.id] = pendingRemove[item.id] || {};
-              delete pendingRemove[item.id][role];
-              objectUrls[keyOf(item.id, role)] = URL.createObjectURL(prepared);
-              const preview = card.querySelector(`[data-preview="${role}"]`);
-              const fit = role === "logo" ? "fit-contain" : "fit-cover";
-              preview.innerHTML = `<img class="${fit}" src="${escapeAttr(objectUrls[keyOf(item.id, role)])}" alt="">`;
-              card.querySelector(`[data-clear-pending="${role}"]`).hidden = false;
-              card.querySelector(`[data-remove="${role}"]`).hidden = false;
-              const info = prepared.__meta;
-              const want = (role === "logo" ? meta.logo : meta.bg).split("×").map((n) => parseInt(n, 10));
-              let dimWarn = "";
-              if (info && want.length === 2 && want[0] && want[1]) {
-                const dw = Math.abs(info.originalWidth - want[0]);
-                const dh = Math.abs(info.originalHeight - want[1]);
-                if (dw > 40 || dh > 40) {
-                  dimWarn = ` · UYARI: yüklenen ${info.originalWidth}×${info.originalHeight}, önerilen ${want[0]}×${want[1]}`;
-                  toast(
-                    `Boyut uyarısı: ${info.originalWidth}×${info.originalHeight} px yüklendi; önerilen ${want[0]}×${want[1]} px.`,
-                    "warn"
-                  );
-                }
+              toast("Görsel hazırlanıyor…", "warn");
+              const { url, meta } = await uploadImage(file, `items/${item.id}`);
+              item[key] = url;
+              if (meta) {
+                item.image.naturalWidth = meta.originalWidth || meta.width;
+                item.image.naturalHeight = meta.originalHeight || meta.height;
               }
-              const resizeNote = info?.resized
-                ? ` · ${info.originalWidth}×${info.originalHeight} → ${info.width}×${info.height} (orantılı küçültüldü)`
-                : info
-                  ? ` · ${info.width}×${info.height}`
-                  : "";
-              status.textContent = `${role === "logo" ? "Logo" : "Arka plan"} önizlemede · ${formatBytes(prepared.size)}${resizeNote}${dimWarn}. Kaydetmeyi unutmayın.`;
-              if (!dimWarn) toast("Önizleme hazır. Kaydetmeden sitede görünmez.", "ok");
+              if (key === "logoUrl") item.showLogo = true;
+              mark();
+              renderItems();
+              toast(`Yüklendi${meta ? ` · ${meta.originalWidth}×${meta.originalHeight} px` : ""}`, "ok");
             } catch (err) {
-              input.value = "";
-              const msg = err.message || "Görsel hazırlanamadı.";
-              setRoleError(card, role, msg);
-              status.textContent = msg;
-              toast(msg, "err");
+              toast(err.message, "err");
             }
           });
+        });
 
-          card.querySelector(`[data-clear-pending="${role}"]`)?.addEventListener("click", () => {
-            revoke(item.id, role);
-            if (pending[item.id]) delete pending[item.id][role];
-            input.value = "";
-            setRoleError(card, role, "");
-            card.querySelector(`[data-clear-pending="${role}"]`).hidden = true;
-            const src = currentUrl(item, role);
-            const preview = card.querySelector(`[data-preview="${role}"]`);
-            const fit = role === "logo" ? "fit-contain" : "fit-cover";
-            preview.innerHTML = src
-              ? `<img class="${fit}" src="${escapeAttr(src)}" alt="">`
-              : `<div class="empty">${role === "logo" ? "Logo" : "Arka plan"}<br><strong>${role === "logo" ? meta.logo : meta.bg} px</strong></div>`;
-            card.querySelector(`[data-remove="${role}"]`).hidden = !src;
-            card.querySelector("[data-row-status]").textContent = "Yükleme iptal edildi.";
+        card.querySelectorAll("[data-clear]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-clear");
+            item[key] = null;
+            if (key === "logoUrl") item.showLogo = false;
+            mark();
+            renderItems();
           });
+        });
 
-          card.querySelector(`[data-remove="${role}"]`)?.addEventListener("click", () => {
-            revoke(item.id, role);
-            if (pending[item.id]) delete pending[item.id][role];
-            pendingRemove[item.id] = pendingRemove[item.id] || {};
-            pendingRemove[item.id][role] = true;
-            input.value = "";
-            setRoleError(card, role, "");
-            card.querySelector(`[data-clear-pending="${role}"]`).hidden = true;
-            card.querySelector(`[data-preview="${role}"]`).innerHTML = `<div class="empty">Kaldırılacak</div>`;
-            card.querySelector(`[data-remove="${role}"]`).hidden = true;
-            card.querySelector("[data-row-status]").textContent =
-              role === "logo" ? "Logo kaldırılacak — kaydedin." : "Arka plan kaldırılacak — kaydedin.";
-            toast("Kaldırma bekliyor. Kaydedin.", "warn");
+        card.querySelectorAll("[data-act]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const act = btn.getAttribute("data-act");
+            if (act === "up") {
+              CMS().reorderItem(draft, item.id, -1);
+              mark();
+              renderItems();
+            } else if (act === "down") {
+              CMS().reorderItem(draft, item.id, 1);
+              mark();
+              renderItems();
+            } else if (act === "dup") {
+              const copy = CMS().normalizeItem({
+                ...CMS().clone(item),
+                id: CMS().uid("item"),
+                name: `${item.name} kopya`,
+              });
+              sec.items.push(copy);
+              mark();
+              renderItems();
+            } else if (act === "toggle") {
+              item.visible = !item.visible;
+              mark();
+              renderItems();
+            } else if (act === "reset-img") {
+              item.image.positionX = 50;
+              item.image.positionY = 50;
+              item.image.scale = 1;
+              item.image.padding = 0;
+              mark();
+              renderItems();
+              toast("Görsel konumu sıfırlandı", "ok");
+            } else if (act === "del") {
+              if (!confirmDanger(`“${item.name}” silinsin mi?`)) return;
+              sec.items = sec.items.filter((x) => x.id !== item.id);
+              mark();
+              renderItems();
+            }
           });
-        };
-
-        bindRole("logo");
-        bindRole("bg");
-
-        card.querySelector("[data-field=is_active]")?.addEventListener("change", (e) => {
-          const on = e.target.checked;
-          const badge = card.querySelector("[data-badge-active]");
-          if (badge) {
-            badge.textContent = on ? "Aktif" : "Pasif";
-            badge.className = "badge" + (on ? "" : " off");
-          }
         });
 
-        card.querySelector("[data-field=is_occupied]")?.addEventListener("change", (e) => {
-          const on = e.target.checked;
-          const badge = card.querySelector("[data-badge-occ]");
-          if (badge) {
-            badge.textContent = on ? "Dolu" : "Müsait";
-            badge.className = "badge " + (on ? "occ" : "free");
-          }
+        card.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("text/item-id", item.id);
+          selectedItemId = item.id;
+        });
+        card.addEventListener("dragover", (e) => e.preventDefault());
+        card.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const fromId = e.dataTransfer.getData("text/item-id");
+          if (!fromId || fromId === item.id) return;
+          const from = sec.items.findIndex((x) => x.id === fromId);
+          const to = sec.items.findIndex((x) => x.id === item.id);
+          if (from < 0 || to < 0) return;
+          const [moved] = sec.items.splice(from, 1);
+          sec.items.splice(to, 0, moved);
+          sec.items.forEach((x, i) => {
+            x.sortOrder = (i + 1) * 10;
+          });
+          mark();
+          renderItems();
         });
 
-        const btnTextInput = card.querySelector('[data-field="button_text"]');
-        btnTextInput?.addEventListener("input", () => {
-          btnTextInput.dataset.nullDefault = "0";
-        });
-
-        card.querySelector("[data-save]")?.addEventListener("click", () => saveItem(item.id, card));
-        wrap.appendChild(card);
+        root.appendChild(card);
       });
-      listEl.appendChild(wrap);
-    });
   };
 
-  const uploadFile = async (sb, itemId, role, file) => {
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-    const path = `${itemId}/${role}-${Date.now()}.${ext}`;
-    const { error } = await sb.storage.from("media").upload(path, file, {
-      cacheControl: "60",
-      upsert: true,
-      contentType: file.type || "image/png",
-    });
-    if (error) {
-      throw new Error(
-        `Depolama yüklemesi başarısız (${role}): ${error.message || "bilinmeyen hata"}. Kayıt tamamlanmadı.`
-      );
-    }
-    const { data } = sb.storage.from("media").getPublicUrl(path);
-    if (!data?.publicUrl) throw new Error("Storage public URL alınamadı. Kayıt tamamlanmadı.");
-    const base = String(data.publicUrl).split("?")[0];
-    const publicUrl = `${base}?v=${Date.now()}`;
-
-    // Verify the object is actually reachable before claiming success.
-    try {
-      const head = await fetch(base, { method: "HEAD", cache: "no-store" });
-      if (!head.ok) {
-        throw new Error(`Yüklenen dosya doğrulanamadı (HTTP ${head.status}). Kayıt tamamlanmadı.`);
-      }
-    } catch (err) {
-      if (/doğrulanamadı|Kayıt tamamlanmadı/.test(err.message || "")) throw err;
-      // Some hosts block HEAD; try GET range
-      const get = await fetch(base, { method: "GET", cache: "no-store", headers: { Range: "bytes=0-0" } });
-      if (!get.ok && get.status !== 206) {
-        throw new Error(`Yüklenen dosyaya erişilemiyor (HTTP ${get.status}). Kayıt tamamlanmadı.`);
-      }
-    }
-    return publicUrl;
+  const renderPreview = () => {
+    const frame = $("#preview-frame");
+    frame.className = `preview-frame vp-${previewVp}`;
+    window.SelenaRender.renderDocument(draft, $("#preview-mount"));
   };
 
-  const saveItem = async (id, card) => {
+  const renderAll = () => {
+    if (activeTab === "sections") renderSections();
+    if (activeTab === "items") renderItems();
+    if (activeTab === "preview") renderPreview();
+  };
+
+  const switchTab = (tab) => {
+    activeTab = tab;
+    $$(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    $("#tab-sections").hidden = tab !== "sections";
+    $("#tab-items").hidden = tab !== "items";
+    $("#tab-preview").hidden = tab !== "preview";
+    renderAll();
+  };
+
+  const showAdmin = async () => {
+    loginView.hidden = true;
+    adminView.hidden = false;
     const sb = ensureClient();
-    if (!sb) return;
-    const item = items.find((x) => x.id === id);
-    if (!item || !card) return;
-    const btn = card.querySelector("[data-save]");
-    const status = card.querySelector("[data-row-status]");
-    btn.disabled = true;
-    status.textContent = "Kaydediliyor…";
-    let savedOk = false;
-
-    const prevLogo = item.logo_url;
-    const prevBg = item.background_image_url;
-
-    try {
-      await requireAdmin(sb);
-      item.url = card.querySelector('[data-field="url"]').value.trim();
-      item.title = card.querySelector('[data-field="title"]').value.trim();
-      item.subtitle = card.querySelector('[data-field="subtitle"]').value.trim();
-      item.is_active = card.querySelector('[data-field="is_active"]').checked;
-      item.is_occupied = card.querySelector('[data-field="is_occupied"]').checked;
-      // null = system default label; "" = intentionally hide; string = custom.
-      // Empty input only becomes "" after the admin touches the field (data-null-default=0).
-      const btnTextEl = card.querySelector('[data-field="button_text"]');
-      const btnRaw = btnTextEl ? btnTextEl.value : "";
-      if (btnTextEl?.dataset.nullDefault === "1" && btnRaw === "") {
-        item.button_text = null;
-      } else {
-        item.button_text = btnRaw;
-      }
-
-      const pend = pending[id] || {};
-      const rem = pendingRemove[id] || {};
-      const touchedLogo = Boolean(pend.logo || rem.logo);
-      const touchedBg = Boolean(pend.bg || rem.bg);
-
-      // Upload independently — saving logo must not clear background and vice versa.
-      if (pend.logo) {
-        item.logo_url = await uploadFile(sb, id, "logo", pend.logo);
-        revoke(id, "logo");
-        delete pend.logo;
-        delete rem.logo;
-      } else if (rem.logo) {
-        item.logo_url = null;
-        delete rem.logo;
-      }
-
-      if (pend.bg) {
-        item.background_image_url = await uploadFile(sb, id, "bg", pend.bg);
-        revoke(id, "bg");
-        delete pend.bg;
-        delete rem.bg;
-      } else if (rem.bg) {
-        item.background_image_url = null;
-        delete rem.bg;
-      }
-
-      item.image_url = packImageUrl(
-        item.logo_url,
-        item.background_image_url,
-        item.is_occupied,
-        item.button_text
-      );
-
-      const payload = {
-        id: item.id,
-        section: item.section,
-        label: item.label,
-        title: item.title || null,
-        subtitle: item.subtitle || null,
-        url: item.url || null,
-        image_url: item.image_url,
-        is_active: Boolean(item.is_active),
-        sort_order: item.sort_order,
-        updated_at: new Date().toISOString(),
-      };
-
-      if (supportsSplitColumns) {
-        payload.logo_url = item.logo_url || null;
-        payload.background_image_url = item.background_image_url || null;
-      }
-      if (supportsOccupancyColumn) {
-        payload.is_occupied = Boolean(item.is_occupied);
-      }
-      if (supportsButtonTextColumn) {
-        payload.button_text = typeof item.button_text === "string" ? item.button_text : null;
-      }
-
-      let { error } = await sb.from("site_items").upsert(payload, { onConflict: "id" });
-      if (error && supportsButtonTextColumn && /button_text|column/i.test(error.message || "")) {
-        supportsButtonTextColumn = false;
-        delete payload.button_text;
-        ({ error } = await sb.from("site_items").upsert(payload, { onConflict: "id" }));
-        if (!error) {
-          toast("button_text kolonu yok; buton yazısı image_url JSON ile kaydedildi. migration_button_text.sql çalıştırın.", "warn");
-        }
-      }
-      if (error && supportsOccupancyColumn && /is_occupied|column/i.test(error.message || "")) {
-        supportsOccupancyColumn = false;
-        delete payload.is_occupied;
-        ({ error } = await sb.from("site_items").upsert(payload, { onConflict: "id" }));
-        if (!error) {
-          toast("is_occupied kolonu yok; doluluk image_url JSON ile kaydedildi. migration_occupancy.sql çalıştırın.", "warn");
-        }
-      }
-      if (error && supportsSplitColumns && /logo_url|background_image_url|column/i.test(error.message || "")) {
-        supportsSplitColumns = false;
-        delete payload.logo_url;
-        delete payload.background_image_url;
-        ({ error } = await sb.from("site_items").upsert(payload, { onConflict: "id" }));
-        if (!error) {
-          toast("Kolon migrasyonu yok; logo/arka plan image_url JSON ile ayrıldı.", "warn");
-        }
-      }
-      if (error) throw new Error(`Veritabanı kaydı başarısız: ${error.message}`);
-
-      let selectCols = "id,image_url,url,is_active,updated_at";
-      if (supportsSplitColumns) selectCols = "id,logo_url,background_image_url,image_url,url,is_active,updated_at";
-      if (supportsOccupancyColumn) selectCols += ",is_occupied";
-      if (supportsButtonTextColumn) selectCols += ",button_text";
-      const { data: check, error: checkErr } = await sb.from("site_items").select(selectCols).eq("id", id).single();
-      if (checkErr) throw new Error(`Kayıt doğrulanamadı: ${checkErr.message}`);
-
-      // Independence check: untouched field must survive unchanged.
-      if (supportsSplitColumns) {
-        if (!touchedLogo && (check.logo_url || null) !== (prevLogo || null)) {
-          throw new Error("Logo alanı dokunulmadan değişti — kayıt reddedildi.");
-        }
-        if (!touchedBg && (check.background_image_url || null) !== (prevBg || null)) {
-          throw new Error("Arka plan alanı dokunulmadan değişti — kayıt reddedildi.");
-        }
-        if (touchedLogo && (check.logo_url || null) !== (item.logo_url || null)) {
-          throw new Error("logo_url veritabanına yazılamadı.");
-        }
-        if (touchedBg && (check.background_image_url || null) !== (item.background_image_url || null)) {
-          throw new Error("background_image_url veritabanına yazılamadı.");
-        }
-        item.logo_url = check.logo_url;
-        item.background_image_url = check.background_image_url;
-      }
-      item.image_url = check.image_url;
-      item.url = check.url;
-      item.is_active = check.is_active;
-      if (supportsOccupancyColumn && typeof check.is_occupied === "boolean") {
-        item.is_occupied = check.is_occupied;
-      } else {
-        const packedCheck = parsePacked(check.image_url);
-        if (packedCheck && typeof packedCheck.occupied === "boolean") item.is_occupied = packedCheck.occupied;
-      }
-      if (supportsButtonTextColumn && typeof check.button_text === "string") {
-        item.button_text = check.button_text;
-      } else {
-        const packedCheck = parsePacked(check.image_url);
-        if (packedCheck && typeof packedCheck.btn === "string") item.button_text = packedCheck.btn;
-      }
-      const btnInput = card.querySelector('[data-field="button_text"]');
-      if (btnInput) {
-        btnInput.value = typeof item.button_text === "string" ? item.button_text : "";
-        btnInput.dataset.nullDefault = typeof item.button_text === "string" ? "0" : "1";
-      }
-      const titleInput = card.querySelector('[data-field="title"]');
-      const subInput = card.querySelector('[data-field="subtitle"]');
-      if (titleInput) titleInput.value = item.title ?? "";
-      if (subInput) subInput.value = item.subtitle ?? "";
-      item.updated_at = check.updated_at;
-      pending[id] = {};
-      pendingRemove[id] = {};
-
-      const logoPreview = card.querySelector('[data-preview="logo"]');
-      const bgPreview = card.querySelector('[data-preview="bg"]');
-      logoPreview.innerHTML = item.logo_url
-        ? `<img class="fit-contain" src="${escapeAttr(item.logo_url)}" alt="">`
-        : `<div class="empty">Logo yok<br><strong>${metaFor(id).logo} px</strong></div>`;
-      bgPreview.innerHTML = item.background_image_url
-        ? `<img class="fit-cover" src="${escapeAttr(item.background_image_url)}" alt="">`
-        : `<div class="empty">Arka plan yok<br><strong>${metaFor(id).bg} px</strong></div>`;
-      card.querySelector('[data-remove="logo"]').hidden = !item.logo_url;
-      card.querySelector('[data-remove="bg"]').hidden = !item.background_image_url;
-      card.querySelector('[data-clear-pending="logo"]').hidden = true;
-      card.querySelector('[data-clear-pending="bg"]').hidden = true;
-      setRoleError(card, "logo", "");
-      setRoleError(card, "bg", "");
-
-      savedOk = true;
-      const occBadge = card.querySelector("[data-badge-occ]");
-      if (occBadge) {
-        occBadge.textContent = item.is_occupied ? "Dolu" : "Müsait";
-        occBadge.className = "badge " + (item.is_occupied ? "occ" : "free");
-      }
-      const btnLabel =
-        typeof item.button_text === "string" && item.button_text.trim() === ""
-          ? "buton gizli"
-          : `buton “${item.button_text ?? "Dolu"}”`;
-      status.textContent = item.is_occupied
-        ? `Kaydedildi · Dolu · ${btnLabel} · logo/arka plan bağımsız.`
-        : `Kaydedildi · Müsait (Yerini al) · ${btnLabel} · logo/arka plan bağımsız.`;
-      toast(`“${item.label || item.id}” kaydedildi.`, "ok");
-    } catch (err) {
-      console.error(err);
-      // Roll back in-memory URLs if DB/storage failed mid-way
-      if (!savedOk) {
-        item.logo_url = prevLogo;
-        item.background_image_url = prevBg;
-      }
-      const msg = err.message || "Kayıt başarısız.";
-      status.textContent = msg;
-      toast(msg, "err");
-    } finally {
-      btn.disabled = false;
-    }
+    await loadDocs(sb);
+    renderAll();
   };
 
-  const loadItems = async (sb) => {
-    let data, error;
-    ({ data, error } = await sb.from("site_items").select("*").order("sort_order", { ascending: true }));
-    if (error) throw error;
-    if (data?.[0] && !("logo_url" in data[0]) && !("background_image_url" in data[0])) {
-      supportsSplitColumns = false;
-    } else {
-      supportsSplitColumns = true;
-    }
-    supportsOccupancyColumn = Boolean(data?.[0] && "is_occupied" in data[0]);
-    supportsButtonTextColumn = Boolean(data?.[0] && "button_text" in data[0]);
-    Object.keys(objectUrls).forEach((k) => {
-      URL.revokeObjectURL(objectUrls[k]);
-      delete objectUrls[k];
+  const showLogin = () => {
+    adminView.hidden = true;
+    loginView.hidden = false;
+  };
+
+  const bind = () => {
+    $$(".tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    $("#btn-create-section")?.addEventListener("click", () => {
+      const sec = CMS().defaultSection({
+        name: "Yeni bölüm",
+        layout: "grid",
+        sortOrder: (draft.sections.length + 1) * 10,
+        showSectionTitle: true,
+      });
+      draft.sections.push(sec);
+      activeSectionId = sec.id;
+      setDirty(true);
+      renderSections();
+      toast("Bölüm oluşturuldu", "ok");
     });
-    pending = {};
-    pendingRemove = {};
-    items = (data || []).map(normalizeItem);
-    if (!SECTIONS.some((s) => s.id === activeSection && items.some((i) => i.section === s.id))) {
-      activeSection = SECTIONS.find((s) => items.some((i) => i.section === s.id))?.id || "banner";
-    }
-    renderNav();
-    renderList();
-    toast(
-      supportsSplitColumns
-        ? `${items.length} içerik · logo/arka plan ayrı.`
-        : `${items.length} içerik · migration_logo_background.sql gerekli.`,
-      supportsSplitColumns ? "ok" : "warn"
+    $("#btn-add-item")?.addEventListener("click", () => {
+      const sec = findSection(activeSectionId) || draft.sections[0];
+      if (!sec) return toast("Önce bölüm oluşturun", "err");
+      activeSectionId = sec.id;
+      sec.items.push(
+        CMS().defaultItem({
+          name: "Yeni sponsor",
+          sortOrder: (sec.items.length + 1) * 10,
+        })
+      );
+      setDirty(true);
+      renderItems();
+    });
+    $("#items-section-select")?.addEventListener("change", (e) => {
+      activeSectionId = e.target.value;
+      renderItems();
+    });
+    $$("[data-vp]").forEach((b) =>
+      b.addEventListener("click", () => {
+        previewVp = b.dataset.vp;
+        $$("[data-vp]").forEach((x) => x.classList.toggle("on", x === b));
+        renderPreview();
+      })
     );
-  };
-
-  const markMissingConfig = () => {
-    showLogin();
-    configHint.hidden = false;
-    loginError.hidden = false;
-    loginError.textContent = "Supabase yapılandırması eksik.";
-    $("#login-form").querySelectorAll("input,button").forEach((el) => (el.disabled = true));
+    $("#btn-reset-image-pos")?.addEventListener("click", () => {
+      draft.sections.forEach((s) =>
+        s.items.forEach((it) => {
+          it.image.positionX = 50;
+          it.image.positionY = 50;
+          it.image.scale = 1;
+        })
+      );
+      setDirty(true);
+      renderPreview();
+      toast("Tüm görsel konumları sıfırlandı (taslak)", "warn");
+    });
+    $("#btn-save-draft")?.addEventListener("click", async () => {
+      try {
+        await saveDoc("draft");
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    });
+    $("#btn-publish")?.addEventListener("click", async () => {
+      if (!confirmDanger("Taslak yayınlansın mı? Public site hemen güncellenir.")) return;
+      try {
+        await saveDoc("published");
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    });
+    $("#btn-discard")?.addEventListener("click", async () => {
+      if (!confirmDanger("Kayıtlı taslak silinip yayındaki sürüme dönülsün mü?")) return;
+      try {
+        const sb = ensureClient();
+        await requireAdmin(sb);
+        draft = CMS().clone(publishedSnapshot);
+        const { DOC_DRAFT, packDocRow } = CMS();
+        await sb.from("site_items").upsert(packDocRow(DOC_DRAFT, draft, { draft: true }), { onConflict: "id" });
+        setDirty(false);
+        renderAll();
+        toast("Taslak yayındaki sürüme alındı", "ok");
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    });
+    $("#btn-restore")?.addEventListener("click", () => {
+      draft = CMS().clone(publishedSnapshot);
+      setDirty(true);
+      renderAll();
+      toast("Yayınlanan sürüm taslağa kopyalandı — kaydetmeyi unutmayın", "warn");
+    });
+    $("#logout-btn")?.addEventListener("click", async () => {
+      const sb = ensureClient();
+      if (dirty && !confirmDanger("Kaydedilmemiş değişiklikler var. Çıkılsın mı?")) return;
+      await sb?.auth.signOut();
+      showLogin();
+    });
+    $("#login-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.hidden = true;
+      const sb = ensureClient();
+      if (!sb) return;
+      const email = $("#email").value.trim();
+      const password = $("#password").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        loginError.hidden = false;
+        loginError.textContent = error.message || "Giriş başarısız";
+        return;
+      }
+      try {
+        await requireAdmin(sb);
+        await showAdmin();
+      } catch (err) {
+        await sb.auth.signOut();
+        loginError.hidden = false;
+        loginError.textContent = err.message;
+      }
+    });
+    addEventListener("beforeunload", (e) => {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    });
   };
 
   const boot = async () => {
@@ -869,56 +741,26 @@
     supabaseAnonKey = String(cfg.supabaseAnonKey || "").trim();
     configured = Boolean(supabaseUrl && supabaseAnonKey);
     if (!configured) {
-      markMissingConfig();
-      return;
-    }
-    configHint.hidden = true;
-    const sb = ensureClient();
-    if (!sb) {
-      markMissingConfig();
-      return;
-    }
-
-    $("#login-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      loginError.hidden = true;
-      const email = $("#email").value.trim();
-      const password = $("#password").value;
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) {
-        loginError.hidden = false;
-        loginError.textContent = "Giriş başarısız. Bilgileri kontrol edin.";
-        return;
-      }
-      try {
-        await requireAdmin(sb);
-        showAdmin();
-        await loadItems(sb);
-      } catch (err) {
-        loginError.hidden = false;
-        loginError.textContent = err.message || "Giriş başarısız.";
-        showLogin();
-      }
-    });
-
-    $("#logout-btn")?.addEventListener("click", async () => {
-      await sb.auth.signOut();
+      configHint.hidden = false;
       showLogin();
-    });
-
+      bind();
+      return;
+    }
+    bind();
+    const sb = ensureClient();
     const { data } = await sb.auth.getSession();
     if (data?.session) {
       try {
         await requireAdmin(sb);
-        showAdmin();
-        await loadItems(sb);
+        await showAdmin();
+        return;
       } catch (_) {
-        showLogin();
+        await sb.auth.signOut();
       }
-    } else {
-      showLogin();
     }
+    showLogin();
   };
 
-  boot();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();

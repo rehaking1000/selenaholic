@@ -1,0 +1,254 @@
+(() => {
+  const DOC_PUBLISHED = "cms_doc_published";
+  const DOC_DRAFT = "cms_doc_draft";
+  const LAYOUTS = [
+    "full_banner",
+    "single",
+    "grid",
+    "slider",
+    "carousel",
+    "list",
+    "logo_only",
+    "image_only",
+    "custom",
+  ];
+
+  const uid = (prefix = "id") =>
+    `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
+
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+
+  const defaultImage = () => ({
+    fit: "contain",
+    positionX: 50,
+    positionY: 50,
+    scale: 1,
+    padding: 0,
+    radius: 0,
+    aspectRatio: null,
+    width: null,
+    height: null,
+    naturalWidth: null,
+    naturalHeight: null,
+  });
+
+  const defaultItem = (partial = {}) => ({
+    id: uid("item"),
+    legacyId: null,
+    name: "Yeni sponsor",
+    title: null,
+    description: null,
+    secondary: null,
+    badge: null,
+    buttonText: null,
+    url: null,
+    logoUrl: null,
+    bannerUrl: null,
+    backgroundUrl: null,
+    displayMode: "custom",
+    visible: true,
+    sortOrder: 1000,
+    borderColor: null,
+    backgroundColor: null,
+    textColor: null,
+    overlayOpacity: 0,
+    showLogo: false,
+    showTitle: false,
+    showDescription: false,
+    showBadge: false,
+    showButton: false,
+    fontSize: null,
+    image: defaultImage(),
+    ...partial,
+    image: { ...defaultImage(), ...(partial.image || {}) },
+  });
+
+  const defaultSection = (partial = {}) => ({
+    id: uid("sec"),
+    key: partial.key || uid("key"),
+    name: "Yeni bölüm",
+    description: "",
+    icon: "grid",
+    layout: "grid",
+    sortOrder: 1000,
+    visible: true,
+    colors: { accent: "", border: "", background: "" },
+    backgroundImage: null,
+    colsDesktop: 3,
+    colsMobile: 1,
+    gap: 16,
+    showSectionTitle: true,
+    items: [],
+    ...partial,
+    colors: { accent: "", border: "", background: "", ...(partial.colors || {}) },
+    items: Array.isArray(partial.items) ? partial.items.map((it) => defaultItem(it)) : [],
+  });
+
+  const emptyDoc = () => ({
+    v: 2,
+    updatedAt: null,
+    sections: [],
+  });
+
+  const normalizeItem = (raw) => {
+    const it = defaultItem(raw || {});
+    // Intentional empties stay empty — never restore defaults from missing fields once set null.
+    it.title = raw && "title" in raw ? raw.title : it.title;
+    it.description = raw && "description" in raw ? raw.description : it.description;
+    it.secondary = raw && "secondary" in raw ? raw.secondary : it.secondary;
+    it.badge = raw && "badge" in raw ? raw.badge : it.badge;
+    it.buttonText = raw && "buttonText" in raw ? raw.buttonText : it.buttonText;
+    it.url = raw && "url" in raw ? raw.url : it.url;
+    it.logoUrl = raw && "logoUrl" in raw ? raw.logoUrl : it.logoUrl;
+    it.bannerUrl = raw && "bannerUrl" in raw ? raw.bannerUrl : it.bannerUrl;
+    it.backgroundUrl = raw && "backgroundUrl" in raw ? raw.backgroundUrl : it.backgroundUrl;
+    it.displayMode = raw?.displayMode === "image_only" ? "image_only" : "custom";
+    it.visible = raw?.visible !== false;
+    it.showLogo = Boolean(raw?.showLogo);
+    it.showTitle = Boolean(raw?.showTitle);
+    it.showDescription = Boolean(raw?.showDescription);
+    it.showBadge = Boolean(raw?.showBadge);
+    it.showButton = Boolean(raw?.showButton);
+    it.overlayOpacity = Number(raw?.overlayOpacity ?? 0);
+    if (!Number.isFinite(it.overlayOpacity)) it.overlayOpacity = 0;
+    it.image = { ...defaultImage(), ...(raw?.image || {}) };
+    if (!["auto", "contain", "cover"].includes(it.image.fit)) it.image.fit = "contain";
+    return it;
+  };
+
+  const normalizeSection = (raw) => {
+    const sec = defaultSection({ ...(raw || {}), items: [] });
+    sec.items = Array.isArray(raw?.items) ? raw.items.map(normalizeItem) : [];
+    sec.layout = LAYOUTS.includes(raw?.layout) ? raw.layout : "grid";
+    sec.visible = raw?.visible !== false;
+    sec.colsDesktop = Math.max(1, Math.min(8, Number(raw?.colsDesktop) || 3));
+    sec.colsMobile = Math.max(1, Math.min(4, Number(raw?.colsMobile) || 1));
+    sec.gap = Math.max(0, Math.min(64, Number(raw?.gap) || 16));
+    sec.showSectionTitle = Boolean(raw?.showSectionTitle);
+    return sec;
+  };
+
+  const normalizeDoc = (raw) => {
+    const seed = window.__SELENA_CMS_SEED__;
+    if (!raw || !Array.isArray(raw.sections)) {
+      return normalizeDoc(seed || emptyDoc());
+    }
+    return {
+      v: 2,
+      updatedAt: raw.updatedAt || null,
+      sections: raw.sections.map(normalizeSection).sort((a, b) => a.sortOrder - b.sortOrder),
+    };
+  };
+
+  const sortInPlace = (doc) => {
+    doc.sections.sort((a, b) => a.sortOrder - b.sortOrder);
+    doc.sections.forEach((s) => s.items.sort((a, b) => a.sortOrder - b.sortOrder));
+    return doc;
+  };
+
+  const visibleSections = (doc) =>
+    sortInPlace(clone(doc)).sections.filter((s) => s.visible).map((s) => ({
+      ...s,
+      items: s.items.filter((it) => it.visible),
+    }));
+
+  const parseDocRow = (row) => {
+    if (!row) return null;
+    const raw = row.image_url || row.title || "";
+    if (typeof raw !== "string" || !raw.trim().startsWith("{")) return null;
+    try {
+      return normalizeDoc(JSON.parse(raw));
+    } catch {
+      return null;
+    }
+  };
+
+  const packDocRow = (id, doc, { draft }) => ({
+    id,
+    section: "cms",
+    label: draft ? "CMS Draft" : "CMS Published",
+    title: null,
+    subtitle: null,
+    url: null,
+    image_url: JSON.stringify(doc),
+    logo_url: null,
+    background_image_url: null,
+    is_active: !draft,
+    sort_order: draft ? -2 : -1,
+    updated_at: new Date().toISOString(),
+  });
+
+  const moveItem = (doc, itemId, toSectionId, toIndex = null) => {
+    let found = null;
+    for (const sec of doc.sections) {
+      const idx = sec.items.findIndex((it) => it.id === itemId);
+      if (idx >= 0) {
+        found = sec.items.splice(idx, 1)[0];
+        break;
+      }
+    }
+    if (!found) return false;
+    const dest = doc.sections.find((s) => s.id === toSectionId);
+    if (!dest) return false;
+    if (toIndex == null || toIndex < 0 || toIndex > dest.items.length) dest.items.push(found);
+    else dest.items.splice(toIndex, 0, found);
+    dest.items.forEach((it, i) => {
+      it.sortOrder = (i + 1) * 10;
+    });
+    return true;
+  };
+
+  const reorderSection = (doc, sectionId, dir) => {
+    sortInPlace(doc);
+    const idx = doc.sections.findIndex((s) => s.id === sectionId);
+    if (idx < 0) return false;
+    const j = idx + dir;
+    if (j < 0 || j >= doc.sections.length) return false;
+    const tmp = doc.sections[idx];
+    doc.sections[idx] = doc.sections[j];
+    doc.sections[j] = tmp;
+    doc.sections.forEach((s, i) => {
+      s.sortOrder = (i + 1) * 10;
+    });
+    return true;
+  };
+
+  const reorderItem = (doc, itemId, dir) => {
+    for (const sec of doc.sections) {
+      const idx = sec.items.findIndex((it) => it.id === itemId);
+      if (idx < 0) continue;
+      const j = idx + dir;
+      if (j < 0 || j >= sec.items.length) return false;
+      const tmp = sec.items[idx];
+      sec.items[idx] = sec.items[j];
+      sec.items[j] = tmp;
+      sec.items.forEach((it, i) => {
+        it.sortOrder = (i + 1) * 10;
+      });
+      return true;
+    }
+    return false;
+  };
+
+  window.SelenaCMS = {
+    DOC_PUBLISHED,
+    DOC_DRAFT,
+    LAYOUTS,
+    uid,
+    clone,
+    defaultItem,
+    defaultSection,
+    defaultImage,
+    emptyDoc,
+    normalizeDoc,
+    normalizeItem,
+    normalizeSection,
+    sortInPlace,
+    visibleSections,
+    parseDocRow,
+    packDocRow,
+    moveItem,
+    reorderSection,
+    reorderItem,
+  };
+})();

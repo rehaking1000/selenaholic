@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node scripts/prepare-public.mjs",
     "start": "node scripts/write-env.mjs && node server.mjs",
-    "dev": "node scripts/write-env.mjs && node server.mjs"
+    "dev": "node scripts/write-env.mjs && node server.mjs",
+    "test:cms": "node scripts/test-cms.mjs"
   },
   "engines": {
     "node": ">=18"
