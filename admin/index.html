@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
-  <title>Selena Admin · CMS</title>
+  <title>Selena Yönetim Paneli</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@550;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/main.css?v=cms-v2-1">
-  <link rel="stylesheet" href="admin.css?v=cms-v2-1">
+  <link rel="stylesheet" href="../css/main.css?v=cms-tr-1">
+  <link rel="stylesheet" href="admin.css?v=cms-tr-1">
   <script src="../js/env.js"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js" crossorigin="anonymous" defer></script>
   <script src="../js/cms-seed.js" defer></script>
   <script src="../js/cms-model.js" defer></script>
   <script src="../js/cms-image.js" defer></script>
-  <script src="../js/cms-render.js?v=cms-v2-1" defer></script>
-  <script src="admin.js?v=cms-v2-1" defer></script>
+  <script src="../js/cms-render.js?v=cms-tr-1" defer></script>
+  <script src="admin.js?v=cms-tr-1" defer></script>
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -28,16 +28,16 @@
       <p class="muted">Yalnızca yetkili yöneticiler giriş yapabilir.</p>
       <form id="login-form">
         <label>E-posta
-          <input id="email" type="email" autocomplete="username" required>
+          <input id="email" type="email" autocomplete="username" required placeholder="ornek@eposta.com">
         </label>
         <label>Şifre
-          <input id="password" type="password" autocomplete="current-password" required>
+          <input id="password" type="password" autocomplete="current-password" required placeholder="Şifreniz">
         </label>
         <button type="submit" class="btn">Giriş yap</button>
       </form>
       <p id="login-error" class="error" role="alert" hidden></p>
       <p id="config-hint" class="muted small" hidden>
-        Supabase yapılandırması eksik. `js/env.js` içinde proje URL ve publishable anahtar olmalı.
+        Bağlantı ayarları eksik. Lütfen site yöneticinizle iletişime geçin.
       </p>
     </section>
 
@@ -45,40 +45,40 @@
       <header class="top">
         <div>
           <p class="brand-mark">SELENA</p>
-          <h1>Website &amp; Section Management</h1>
-          <p class="muted small" id="status-line">Taslak · kaydedilmedi</p>
+          <h1>Website ve Alan Yönetimi</h1>
+          <p class="muted small" id="status-line">Taslak · henüz kaydedilmedi</p>
         </div>
         <div class="top-actions">
           <button type="button" id="btn-save-draft" class="btn soft">Taslağı Kaydet</button>
           <button type="button" id="btn-publish" class="btn">Yayınla</button>
-          <button type="button" id="btn-discard" class="btn ghost">Taslağı Sil / Geri Al</button>
+          <button type="button" id="btn-discard" class="btn ghost">Değişiklikleri İptal Et</button>
           <button type="button" id="btn-restore" class="btn ghost">Yayındaki Sürüme Dön</button>
           <button type="button" id="logout-btn" class="btn ghost">Çıkış</button>
         </div>
       </header>
 
-      <nav class="tabs" aria-label="Admin sekmeleri">
-        <button type="button" class="tab active" data-tab="sections">Bölümler</button>
+      <nav class="tabs" aria-label="Yönetim sekmeleri">
+        <button type="button" class="tab active" data-tab="sections">Alanlar</button>
         <button type="button" class="tab" data-tab="items">Sponsorlar</button>
-        <button type="button" class="tab" data-tab="preview">Canlı Önizleme</button>
+        <button type="button" class="tab" data-tab="preview">Önizleme</button>
       </nav>
 
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
       <div id="tab-sections" class="tab-panel">
         <div class="toolbar">
-          <button type="button" id="btn-create-section" class="btn">+ CREATE SECTION</button>
-          <p class="muted small">Bölüm ekle, sırala, gizle, çoğalt veya sil. Limit yok.</p>
+          <button type="button" id="btn-create-section" class="btn">+ Yeni Alan Oluştur</button>
+          <p class="muted small">Yeni alan ekleyin, sıralayın, gizleyin, çoğaltın veya silin. Sayı sınırı yoktur.</p>
         </div>
         <div id="sections-list" class="stack"></div>
       </div>
 
       <div id="tab-items" class="tab-panel" hidden>
         <div class="toolbar">
-          <label class="inline">Bölüm
+          <label class="inline">Alan seçin
             <select id="items-section-select"></select>
           </label>
-          <button type="button" id="btn-add-item" class="btn">+ ADD SPONSOR</button>
+          <button type="button" id="btn-add-item" class="btn">+ Sponsor Ekle</button>
         </div>
         <div id="items-list" class="stack"></div>
       </div>
@@ -86,12 +86,13 @@
       <div id="tab-preview" class="tab-panel" hidden>
         <div class="toolbar preview-toolbar">
           <div class="seg" role="group" aria-label="Önizleme boyutu">
-            <button type="button" data-vp="desktop" class="on">Desktop</button>
+            <button type="button" data-vp="desktop" class="on">Bilgisayar</button>
             <button type="button" data-vp="tablet">Tablet</button>
-            <button type="button" data-vp="mobile">Mobile</button>
+            <button type="button" data-vp="mobile">Telefon</button>
           </div>
           <button type="button" id="btn-reset-image-pos" class="btn ghost">Görsel Konumunu Sıfırla</button>
         </div>
+        <p class="muted small">Önizleme taslağı gösterir. Ziyaretçiler yalnızca <strong>Yayınla</strong> sonrası güncellenen içeriği görür.</p>
         <div id="preview-frame" class="preview-frame vp-desktop">
           <div id="preview-mount" class="wall-stage"></div>
         </div>
