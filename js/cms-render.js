@@ -37,10 +37,28 @@
 
   const textOn = (value, enabled) => enabled && value != null && String(value).length > 0;
 
-  const imgTag = (src, className, item, alt = "") => {
+  const safeCssColor = (value) => {
+    const raw = String(value ?? "").trim();
+    if (!raw) return "";
+    if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(raw)) return raw;
+    if (/^rgba?\(\s*[\d.\s%,.]+\)$/.test(raw)) return raw;
+    return "";
+  };
+
+  const imgTag = (src, className, item, alt = "", role = "primary") => {
     if (!src) return "";
-    const style = window.SelenaImage?.styleToCss(window.SelenaImage.imageStyleFromItem(item)) || "";
-    return `<img class="${className}" src="${escapeAttr(bust(src, item.updatedAt || item.id))}" alt="${escapeAttr(alt)}" loading="lazy" style="${escapeAttr(style)}">`;
+    const style =
+      window.SelenaImage?.styleToCss(window.SelenaImage.imageStyleFromItem(item, role, "desktop")) || "";
+    const classes = `${className} cms-pos`.trim();
+    const wrap =
+      role === "background" || role === "bg"
+        ? "cms-media cms-media--bg"
+        : role === "logo"
+          ? "cms-media cms-media--logo"
+          : "cms-media";
+    return `<span class="${wrap}"><img class="${escapeAttr(classes)}" src="${escapeAttr(
+      bust(src, item.updatedAt || item.id)
+    )}" alt="${escapeAttr(alt)}" loading="lazy" style="${escapeAttr(style)}"></span>`;
   };
 
   const renderCard = (item, layout) => {
@@ -55,9 +73,9 @@
       ? ` href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer"`
       : ` aria-disabled="true"`;
 
-    const border = item.borderColor ? `border-color:${escapeAttr(item.borderColor)};` : "";
-    const bgc = item.backgroundColor ? `background:${escapeAttr(item.backgroundColor)};` : "";
-    const color = item.textColor ? `color:${escapeAttr(item.textColor)};` : "";
+    const border = safeCssColor(item.borderColor) ? `border-color:${safeCssColor(item.borderColor)};` : "";
+    const bgc = safeCssColor(item.backgroundColor) ? `background:${safeCssColor(item.backgroundColor)};` : "";
+    const color = safeCssColor(item.textColor) ? `color:${safeCssColor(item.textColor)};` : "";
     const font = item.fontSize ? `font-size:${escapeAttr(String(item.fontSize))};` : "";
 
     if (mode === "image_only") {
@@ -78,7 +96,7 @@
       const src = item.logoUrl || item.bannerUrl;
       if (!src) return "";
       return `<${tag} class="cms-card cms-card--logo-only" data-item-id="${escapeAttr(item.id)}"${hrefAttr} style="${border}${bgc}">
-        ${imgTag(src, "cms-card__logo", { ...item, image: { ...(item.image || {}), fit: "contain" } }, item.name || "")}
+        ${imgTag(src, "cms-card__logo", item, item.name || "", "logo")}
       </${tag}>`;
     }
 
@@ -103,11 +121,11 @@
       .join(" ");
 
     return `<${tag} class="${cls}" data-item-id="${escapeAttr(item.id)}"${hrefAttr} style="${border}${bgc}${color}${font}">
-      ${bg ? imgTag(bg, "cms-card__bg", item, "") : ""}
+      ${bg ? imgTag(bg, "cms-card__bg", item, "", "background") : ""}
       ${overlay > 0 ? `<span class="cms-card__overlay" style="opacity:${overlay}" aria-hidden="true"></span>` : ""}
       <span class="cms-card__body">
         ${showBadge ? `<span class="cms-card__badge">${escapeHtml(item.badge)}</span>` : ""}
-        ${showLogo ? imgTag(item.logoUrl, "cms-card__logo", { ...item, image: { ...(item.image || {}), fit: "contain" } }, "") : ""}
+        ${showLogo ? imgTag(item.logoUrl, "cms-card__logo", item, "", "logo") : ""}
         ${showTitle ? `<b class="cms-card__title">${escapeHtml(item.title)}</b>` : ""}
         ${showDesc ? `<small class="cms-card__desc">${escapeHtml(item.description)}</small>` : ""}
         ${showSecondary ? `<small class="cms-card__secondary">${escapeHtml(item.secondary)}</small>` : ""}
@@ -129,16 +147,19 @@
     const colsM = section.colsMobile || 1;
     const gap = section.gap ?? 16;
     const colors = section.colors || {};
+    const bgSafe = safeCssColor(colors.background);
+    const borderSafe = safeCssColor(colors.border);
+    const accentSafe = safeCssColor(colors.accent);
     const shellStyle = [
-      colors.background ? `background:${colors.background}` : "",
-      colors.border ? `border-color:${colors.border}` : "",
+      bgSafe ? `background:${bgSafe}` : "",
+      borderSafe ? `border-color:${borderSafe}` : "",
       section.backgroundImage
         ? `background-image:url('${escapeAttr(bust(section.backgroundImage, section.id))}')`
         : "",
       `--cms-cols-d:${colsD}`,
       `--cms-cols-m:${colsM}`,
       `--cms-gap:${gap}px`,
-      colors.accent ? `--cms-accent:${colors.accent}` : "",
+      accentSafe ? `--cms-accent:${accentSafe}` : "",
     ]
       .filter(Boolean)
       .join(";");

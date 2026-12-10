@@ -529,6 +529,12 @@
                 </div>
               </div>
 
+              <div class="cat-title">Görsel Konumlandırma</div>
+              ${hint("Her görsel için sürükleyerek konumlandırın, yakınlaştırın; bilgisayar / tablet / telefon ayarları ayrıdır.")}
+              <div data-pos-host="banner"></div>
+              <div data-pos-host="logo"></div>
+              <div data-pos-host="background"></div>
+
               <div class="cat-title">Görünüm Ayarları</div>
               <div class="grid-3">
                 <label>Çerçeve rengi${colorPair("borderColor", item.borderColor, "borderColor")}</label>
@@ -537,34 +543,23 @@
                 <label>Karartma (0–1)
                   <input data-f="overlayOpacity" type="number" min="0" max="1" step="0.05" value="${item.overlayOpacity ?? 0}">
                 </label>
+                <label>Kesme modu (isteğe bağlı)
+                  <select data-fit-role="image">
+                    ${Object.entries(FIT_LABELS)
+                      .map(([k, lab]) => `<option value="${k}" ${item.image.fit === k ? "selected" : ""}>${lab}</option>`)
+                      .join("")}
+                  </select>
+                </label>
               </div>
-              ${hint("Karartma yalnızca özel içerik modunda ve siz açtığınızda uygulanır. Sadece görselde varsayılan olarak kapalıdır.")}
-
-              <details class="advanced">
-                <summary>Gelişmiş Ayarlar · Boyutlandırma</summary>
-                <div class="grid-3" style="margin-top:10px">
-                  <label>Boyutlandırma
-                    <select data-img="fit">
-                      ${Object.entries(FIT_LABELS)
-                        .map(([k, lab]) => `<option value="${k}" ${item.image.fit === k ? "selected" : ""}>${lab}</option>`)
-                        .join("")}
-                    </select>
-                  </label>
-                  <label>Ölçek<input data-img="scale" type="number" min="0.2" max="3" step="0.05" value="${item.image.scale ?? 1}"></label>
-                  <label>İç boşluk<input data-img="padding" type="number" min="0" max="80" value="${item.image.padding ?? 0}"></label>
-                  <label>Köşe yuvarlaklığı<input data-img="radius" type="number" min="0" max="40" value="${item.image.radius ?? 0}"></label>
-                  <label>Yatay konum %<input data-img="positionX" type="number" min="0" max="100" value="${item.image.positionX ?? 50}"></label>
-                  <label>Dikey konum %<input data-img="positionY" type="number" min="0" max="100" value="${item.image.positionY ?? 50}"></label>
-                  <label>Özel oran<input data-img="aspectRatio" type="text" value="${escapeAttr(item.image.aspectRatio ?? "")}" placeholder="örn. 16/9"></label>
-                  <label>Özel genişlik<input data-img="width" type="text" value="${escapeAttr(item.image.width ?? "")}"></label>
-                  <label>Özel yükseklik<input data-img="height" type="text" value="${escapeAttr(item.image.height ?? "")}"></label>
-                </div>
-                ${hint("Otomatik Boyutlandır / Görselin Tamamını Göster: görsel kesilmeden oranını korur. Alanı Tamamen Doldur kırpma yapabilir — yalnızca bilerek seçin.")}
-                <button type="button" class="btn ghost" data-act="reset-img" style="margin-top:8px">Görsel Konumunu Sıfırla</button>
-              </details>
+              ${hint("Karartma yalnızca özel içerik modunda ve siz açtığınızda uygulanır. Alanı Tamamen Doldur kırpabilir — yalnızca bilerek seçin.")}
             </div>
           </details>
         `;
+
+        // Ensure position configs exist
+        item.image = window.SelenaImage.normalizeConfig(item.image);
+        item.logoImage = window.SelenaImage.normalizeConfig(item.logoImage || { fit: "contain" });
+        item.bgImage = window.SelenaImage.normalizeConfig(item.bgImage || { fit: "cover" });
 
         const mark = () => setDirty(true);
 
@@ -614,16 +609,46 @@
           mark();
         });
 
-        card.querySelectorAll("[data-img]").forEach((el) => {
+        card.querySelectorAll("[data-fit-role]").forEach((el) => {
           el.addEventListener("change", () => {
-            const f = el.getAttribute("data-img");
-            let v = el.value;
-            if (["scale", "padding", "radius", "positionX", "positionY"].includes(f)) v = Number(v);
-            else if (String(v).trim() === "") v = null;
-            item.image[f] = v;
+            item.image.fit = el.value;
+            if (el.value === "cover") item.image.mode = "manual";
             mark();
+            if (activeTab === "preview") renderPreview();
           });
         });
+
+        const mountPos = (role, src, cfg, aspect) => {
+          const host = card.querySelector(`[data-pos-host="${role}"]`);
+          if (!host || !window.SelenaPositioner) return;
+          if (!src) {
+            host.innerHTML = "";
+            return;
+          }
+          window.SelenaPositioner.mount(host, {
+            src,
+            config: cfg,
+            aspect,
+            title:
+              role === "logo"
+                ? "Logo · Görsel Konumlandırma"
+                : role === "background"
+                  ? "Arka plan · Görsel Konumlandırma"
+                  : "Banner · Görsel Konumlandırma",
+            onChange: () => {
+              mark();
+              if (activeTab === "preview") renderPreview();
+            },
+          });
+        };
+        const bannerSrc = item.bannerUrl || (item.displayMode === "image_only" ? item.backgroundUrl : "");
+        const ratio =
+          item.image.naturalWidth && item.image.naturalHeight
+            ? `${item.image.naturalWidth} / ${item.image.naturalHeight}`
+            : "16 / 9";
+        mountPos("banner", bannerSrc || item.bannerUrl, item.image, ratio);
+        mountPos("logo", item.logoUrl, item.logoImage, "1 / 1");
+        mountPos("background", item.backgroundUrl, item.bgImage, "16 / 9");
 
         card.querySelectorAll("[data-up]").forEach((input) => {
           input.addEventListener("change", async () => {
@@ -635,9 +660,11 @@
                 toast("Görsel yükleniyor…", "warn");
                 const { url, meta } = await uploadImage(file, `items/${item.id}`);
                 item[key] = url;
+                const targetCfg =
+                  key === "logoUrl" ? item.logoImage : key === "backgroundUrl" ? item.bgImage : item.image;
                 if (meta) {
-                  item.image.naturalWidth = meta.originalWidth || meta.width;
-                  item.image.naturalHeight = meta.originalHeight || meta.height;
+                  targetCfg.naturalWidth = meta.originalWidth || meta.width;
+                  targetCfg.naturalHeight = meta.originalHeight || meta.height;
                 }
                 if (key === "logoUrl") item.showLogo = true;
                 mark();
@@ -690,14 +717,6 @@
               item.visible = !item.visible;
               mark();
               renderItems();
-            } else if (act === "reset-img") {
-              item.image.positionX = 50;
-              item.image.positionY = 50;
-              item.image.scale = 1;
-              item.image.padding = 0;
-              mark();
-              renderItems();
-              toast("Görsel konumu sıfırlandı.", "ok");
             } else if (act === "del") {
               if (!window.confirm("Bu sponsoru silmek istediğinizden emin misiniz?")) return;
               sec.items = sec.items.filter((x) => x.id !== item.id);
@@ -811,9 +830,9 @@
     $("#btn-reset-image-pos")?.addEventListener("click", () => {
       draft.sections.forEach((s) =>
         s.items.forEach((it) => {
-          it.image.positionX = 50;
-          it.image.positionY = 50;
-          it.image.scale = 1;
+          it.image = window.SelenaImage.resetAll(it.image || {});
+          it.logoImage = window.SelenaImage.resetAll(it.logoImage || { fit: "contain" });
+          it.bgImage = window.SelenaImage.resetAll(it.bgImage || { fit: "cover" });
         })
       );
       setDirty(true);

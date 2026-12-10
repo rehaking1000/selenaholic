@@ -18,19 +18,50 @@
 
   const clone = (v) => JSON.parse(JSON.stringify(v));
 
-  const defaultImage = () => ({
-    fit: "contain",
-    positionX: 50,
-    positionY: 50,
-    scale: 1,
-    padding: 0,
-    radius: 0,
-    aspectRatio: null,
-    width: null,
-    height: null,
-    naturalWidth: null,
-    naturalHeight: null,
+  const defaultViewport = (x = 50, y = 50, zoom = 1) => ({
+    x: Number.isFinite(x) ? x : 50,
+    y: Number.isFinite(y) ? y : 50,
+    zoom: Number.isFinite(zoom) && zoom > 0 ? zoom : 1,
   });
+
+  const defaultImage = (partial = {}) => {
+    const base = {
+      mode: "auto", // auto | manual
+      fit: "contain", // contain | cover | auto
+      positionX: 50,
+      positionY: 50,
+      scale: 1,
+      padding: 0,
+      radius: 0,
+      aspectRatio: null,
+      width: null,
+      height: null,
+      naturalWidth: null,
+      naturalHeight: null,
+      viewports: {
+        desktop: defaultViewport(),
+        tablet: defaultViewport(),
+        mobile: defaultViewport(),
+      },
+    };
+    const merged = { ...base, ...(partial || {}) };
+    const vp = partial?.viewports || {};
+    const legacyX = Number.isFinite(partial?.positionX) ? partial.positionX : 50;
+    const legacyY = Number.isFinite(partial?.positionY) ? partial.positionY : 50;
+    const legacyZ = Number.isFinite(partial?.scale) && partial.scale > 0 ? partial.scale : 1;
+    merged.viewports = {
+      desktop: defaultViewport(vp.desktop?.x ?? legacyX, vp.desktop?.y ?? legacyY, vp.desktop?.zoom ?? legacyZ),
+      tablet: defaultViewport(vp.tablet?.x ?? legacyX, vp.tablet?.y ?? legacyY, vp.tablet?.zoom ?? legacyZ),
+      mobile: defaultViewport(vp.mobile?.x ?? legacyX, vp.mobile?.y ?? legacyY, vp.mobile?.zoom ?? legacyZ),
+    };
+    merged.mode = partial?.mode === "manual" ? "manual" : "auto";
+    if (!["auto", "contain", "cover"].includes(merged.fit)) merged.fit = "contain";
+    // Keep flat legacy mirrors in sync with desktop for older readers.
+    merged.positionX = merged.viewports.desktop.x;
+    merged.positionY = merged.viewports.desktop.y;
+    merged.scale = merged.viewports.desktop.zoom;
+    return merged;
+  };
 
   const defaultItem = (partial = {}) => ({
     id: uid("item"),
@@ -59,8 +90,12 @@
     showButton: false,
     fontSize: null,
     image: defaultImage(),
+    logoImage: defaultImage({ fit: "contain", mode: "auto" }),
+    bgImage: defaultImage({ fit: "cover", mode: "auto" }),
     ...partial,
-    image: { ...defaultImage(), ...(partial.image || {}) },
+    image: defaultImage(partial.image || {}),
+    logoImage: defaultImage(partial.logoImage || { fit: "contain" }),
+    bgImage: defaultImage(partial.bgImage || { fit: "cover" }),
   });
 
   const defaultSection = (partial = {}) => ({
@@ -111,8 +146,9 @@
     it.showButton = Boolean(raw?.showButton);
     it.overlayOpacity = Number(raw?.overlayOpacity ?? 0);
     if (!Number.isFinite(it.overlayOpacity)) it.overlayOpacity = 0;
-    it.image = { ...defaultImage(), ...(raw?.image || {}) };
-    if (!["auto", "contain", "cover"].includes(it.image.fit)) it.image.fit = "contain";
+    it.image = defaultImage(raw?.image || {});
+    it.logoImage = defaultImage(raw?.logoImage || { fit: "contain" });
+    it.bgImage = defaultImage(raw?.bgImage || { fit: "cover" });
     return it;
   };
 
@@ -239,6 +275,7 @@
     defaultItem,
     defaultSection,
     defaultImage,
+    defaultViewport,
     emptyDoc,
     normalizeDoc,
     normalizeItem,
