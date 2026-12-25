@@ -1,6 +1,6 @@
 # Selena — Official Website
 
-Cinematic VIP landing page for **Selena** (Kendine Bayan): entrance experience, dynamic sponsor wall, social destinations, contact sheet gallery, and ambient music.
+Sponsor-first page for **Selena** (Kendine Bayan): the homepage opens on the sponsor wall, then social destinations, gallery, and contact. The black and gold brand is unchanged.
 
 **Live:** [selenaholic.vip](https://selenaholic.vip)
 
@@ -35,7 +35,7 @@ Turkish panel at `/admin` → **Website & Section Management**:
 - **+ ADD SPONSOR** — per section, unlimited entries; move between sections; drag reorder
 - IMAGE ONLY / CUSTOM CONTENT modes
 - Advanced image fit (auto/contain/cover), position, scale, padding, radius
-- **Taslağı Kaydet** / **Yayınla** / discard / restore
+- **Kaydet** publishes immediately so the homepage updates; discard / restore remain
 - Live preview (Desktop / Tablet / Mobile)
 
 ### Data

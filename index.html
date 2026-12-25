@@ -13,39 +13,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/main.css?v=cms-fix-1">
+<link rel="stylesheet" href="css/main.css?v=sponsors-1">
 <script>document.documentElement.classList.add("js")</script>
 </head>
-<body>
-<!-- CINEMATIC GATE -->
-<div id="gate" role="dialog" aria-modal="true" aria-label="Karşılama">
-  <canvas id="particles" aria-hidden="true"></canvas>
-  <div class="gate-aurora" aria-hidden="true"></div>
-  <div class="gate-vignette" aria-hidden="true"></div>
-  <div class="gv" aria-hidden="true"><video id="gv" muted loop playsinline preload="metadata"></video></div>
-  <div class="g-in">
-    <div class="gate-line" aria-hidden="true"></div>
-    <p class="gate-kicker">Sezon 1 · İstanbul</p>
-    <h1 class="gate-title">SELENA</h1>
-    <p class="gate-sub">İnteraktif dizi · Yapay zekâ influencer</p>
-    <div class="gate-actions">
-      <button class="btn btn-enter" id="enter" type="button">
-        <span class="btn-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M9 18V6l10 6-10 6Z" fill="currentColor"/><path d="M5 6v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </span>
-        Sesle gir
-      </button>
-      <button class="skip" id="silent" type="button">Sessiz devam et</button>
-    </div>
-    <p class="gate-hint">Müzik tercihini istediğin zaman değiştirebilirsin</p>
-  </div>
-</div>
-
+<body class="sponsor-home entered">
 <div class="glow" id="glow" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 
-<nav id="nav" aria-label="Ana menü">
-  <a class="logo" href="#top">SELENA</a>
+<nav id="nav" class="solid" aria-label="Ana menü">
+  <a class="logo" href="#sponsorlar">SELENA</a>
   <div class="nl">
     <a href="#sponsorlar">Sponsorlar</a>
     <a href="#sosyal">Sosyal</a>
@@ -55,57 +31,13 @@
   <a class="btn ghost nav-cta" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">İletişim ↗</a>
 </nav>
 
-<header class="cover" id="top">
-  <div class="ph" role="img" aria-label="Selena Taksim'de flaşlar arasında"></div>
-  <div class="cover-shade" aria-hidden="true"></div>
-  <div class="mast" aria-hidden="true">SELENA</div>
-  <div class="issue">Sayı 01 · Kış 2026<br>İstanbul</div>
-  <div class="lines" aria-hidden="true">
-    <div><small>Dizi</small><b>Kendine Bayan</b></div>
-    <div><small>Şehir</small><b>İstanbul</b></div>
-    <div><small>Sezon</small><b>Bir</b></div>
-  </div>
-  <div class="cover-cta">
-    <div>
-      <p class="ck">Yapay zekâ influencer · Kendine Bayan</p>
-      <h2>Selena'nın dünyası, <i>senin kararların.</i></h2>
-    </div>
-    <div class="b">
-      <a class="btn" href="#sponsorlar">Keşfet ↓</a>
-      <a class="btn ghost" href="https://t.me/selenasocial" target="_blank" rel="noopener noreferrer">Sponsor ol</a>
-    </div>
-  </div>
-  <div class="whiteout" id="wo"></div>
-</header>
-
-<div class="tick" aria-hidden="true">
-  <div class="tr">
-    <span>Yapay zekâ influencer · kararları sen ver</span>
-    <span>Kendine Bayan · her gün 3 bölüm</span>
-    <span>@kendinebayan</span>
-    <span>Nişantaşı · Bebek · Akaretler · Taksim</span>
-    <span>1 exclusive · 3 ana · 6 gold · 10 sponsor</span>
-    <span>Yapay zekâ influencer · kararları sen ver</span>
-    <span>Kendine Bayan · her gün 3 bölüm</span>
-    <span>@kendinebayan</span>
-    <span>Nişantaşı · Bebek · Akaretler · Taksim</span>
-    <span>1 exclusive · 3 ana · 6 gold · 10 sponsor</span>
-  </div>
-</div>
-
-<div class="sea">
-  <div class="sea-bg" aria-hidden="true">
-    <video id="sea" muted loop playsinline autoplay preload="metadata" poster="assets/sea-poster.webp" src="assets/sea.mp4"></video>
-  </div>
-
+<main class="page-sponsors" id="top">
   <section class="sec wall" id="sponsorlar">
-    <div class="wall-stage rv">
+    <div class="wall-stage">
       <div id="cms-wall" aria-live="polite">
         <p class="cms-loading" style="opacity:.6;text-align:center;padding:40px 16px">Sponsor duvarı yükleniyor…</p>
       </div>
     </div>
-  </section>
-
   </section>
 
 <section class="sec" id="sosyal">
@@ -260,7 +192,7 @@
     Selena yapay zekâ ile üretilmiş dijital bir karakterdir.<br>
     © 2026 Selena · Kendine Bayan
   </footer>
-</div>
+</main>
 
 <!-- MUSIC PLAYER -->
 <div class="pl" id="pl" data-state="paused">
@@ -291,7 +223,7 @@
 <script src="js/cms-model.js" defer></script>
 <script src="js/cms-image.js" defer></script>
 <script src="js/cms-positioner.js" defer></script>
-<script src="js/cms-render.js?v=cms-fix-1" defer></script>
+<script src="js/cms-render.js?v=sponsors-1" defer></script>
 <script src="js/main.js" defer></script>
 </body>
 </html>

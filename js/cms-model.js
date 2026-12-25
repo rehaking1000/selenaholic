@@ -89,6 +89,9 @@
     showBadge: false,
     showButton: false,
     fontSize: null,
+    cardHeight: null,
+    logoSize: null,
+    bannerHeight: null,
     image: defaultImage(),
     logoImage: defaultImage({ fit: "contain", mode: "auto" }),
     bgImage: defaultImage({ fit: "cover", mode: "auto" }),
@@ -119,10 +122,41 @@
     items: Array.isArray(partial.items) ? partial.items.map((it) => defaultItem(it)) : [],
   });
 
+  const DEFAULT_SOCIAL = [
+    { id: "soc_kb_ig", platform: "Instagram", handle: "@kendinebayan", description: "Reels, karuseller, hikâye anketleri.", url: "https://instagram.com/kendinebayan", image: "assets/social-kendinebayan-ig.webp", cta: "Takip et ↗", visible: true },
+    { id: "soc_ss_ig", platform: "Instagram", handle: "@selenaspor", description: "Spor gündemi, maç haberleri ve transfer kulisi.", url: "https://instagram.com/selenaspor", image: "assets/social-selenaspor-ig.webp", cta: "Takip et ↗", visible: true },
+    { id: "soc_ss_tt", platform: "TikTok", handle: "@selenaspor", description: "Futbol gündemi ve SelenaSpor belgeselleri.", url: "https://www.tiktok.com/@selenaspor", image: "assets/social-selenaspor-tt.webp", cta: "Takip et ↗", visible: true },
+    { id: "soc_ss_yt", platform: "YouTube", handle: "@selenaspor", description: "Belgesel bölümleri, analiz ve gündem.", url: "https://www.youtube.com/@selenaspor", image: "assets/social-selenaspor-yt.webp", cta: "Abone ol ↗", visible: true },
+    { id: "soc_mag", platform: "Instagram", handle: "@selenamagazin", description: "Magazin gündemi, ünlüler ve gece hayatı.", url: "", image: "assets/social-selenamagazin.webp", cta: "", visible: true },
+    { id: "soc_news", platform: "Instagram", handle: "@selenahaber", description: "Günün haberleri, kısa ve net.", url: "", image: "assets/social-selenahaber.webp", cta: "", visible: true },
+    { id: "soc_kb_tt", platform: "TikTok", handle: "@kendinebayan", description: "Bölüm kesitleri ve trend sesler.", url: "https://www.tiktok.com/@kendinebayan", image: "assets/social-kendinebayan-tt.webp", cta: "Takip et ↗", visible: true },
+    { id: "soc_kb_yt", platform: "YouTube", handle: "@kendinebayan", description: "Shorts bölümleri ve sezon derlemeleri.", url: "https://www.youtube.com/@kendinebayan", image: "assets/social-kendinebayan-yt.webp", cta: "Abone ol ↗", visible: true },
+    { id: "soc_kb_x", platform: "X", handle: "@kendinebayan", description: "Anlık paylaşımlar ve takipçi sohbetleri.", url: "https://x.com/kendinebayan", image: "assets/social-kendinebayan-x.webp", cta: "Takip et ↗", visible: true },
+    { id: "soc_tg", platform: "Telegram", handle: "@selenasocial", description: "Sponsorluk ve iş birlikleri.", url: "https://t.me/selenasocial", image: "assets/social-telegram.webp", cta: "Yaz ↗", visible: true },
+  ];
+
+  const normalizeSocial = (raw) => {
+    const src = Array.isArray(raw) && raw.length ? raw : DEFAULT_SOCIAL;
+    return src.map((row, i) => {
+      const base = DEFAULT_SOCIAL[i] || {};
+      return {
+        id: String(row?.id || base.id || uid("soc")),
+        platform: String(row?.platform ?? base.platform ?? ""),
+        handle: String(row?.handle ?? base.handle ?? ""),
+        description: String(row?.description ?? base.description ?? ""),
+        url: String(row?.url ?? base.url ?? ""),
+        image: String(row?.image ?? base.image ?? ""),
+        cta: String(row?.cta ?? base.cta ?? ""),
+        visible: row?.visible !== false,
+      };
+    });
+  };
+
   const emptyDoc = () => ({
     v: 2,
     updatedAt: null,
     sections: [],
+    social: null,
   });
 
   const normalizeItem = (raw) => {
@@ -146,6 +180,15 @@
     it.showButton = Boolean(raw?.showButton);
     it.overlayOpacity = Number(raw?.overlayOpacity ?? 0);
     if (!Number.isFinite(it.overlayOpacity)) it.overlayOpacity = 0;
+    const sizeOrNull = (value, min, max) => {
+      if (value == null || value === "") return null;
+      const n = Number(value);
+      if (!Number.isFinite(n)) return null;
+      return Math.max(min, Math.min(max, Math.round(n)));
+    };
+    it.cardHeight = sizeOrNull(raw?.cardHeight, 48, 720);
+    it.logoSize = sizeOrNull(raw?.logoSize, 16, 240);
+    it.bannerHeight = sizeOrNull(raw?.bannerHeight, 48, 720);
     it.image = defaultImage(raw?.image || {});
     it.logoImage = defaultImage(raw?.logoImage || { fit: "contain" });
     it.bgImage = defaultImage(raw?.bgImage || { fit: "cover" });
@@ -174,6 +217,7 @@
       v: 2,
       updatedAt: raw.updatedAt || null,
       sections: raw.sections.map(normalizeSection).sort((a, b) => a.sortOrder - b.sortOrder),
+      social: Array.isArray(raw.social) ? normalizeSocial(raw.social) : null,
     };
   };
 
@@ -279,6 +323,8 @@
     defaultViewport,
     emptyDoc,
     normalizeDoc,
+    normalizeSocial,
+    DEFAULT_SOCIAL,
     normalizeItem,
     normalizeSection,
     sortInPlace,

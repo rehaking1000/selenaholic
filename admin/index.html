@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@550;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/main.css?v=cms-fix-1">
-  <link rel="stylesheet" href="admin.css?v=cms-fix-1">
+  <link rel="stylesheet" href="../css/main.css?v=sponsors-1">
+  <link rel="stylesheet" href="admin.css?v=sponsors-1">
   <script src="../js/env.js"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js" crossorigin="anonymous" defer></script>
@@ -17,13 +17,13 @@
   <script src="../js/cms-model.js" defer></script>
   <script src="../js/cms-image.js" defer></script>
   <script src="../js/cms-positioner.js" defer></script>
-  <script src="../js/cms-render.js?v=cms-fix-1" defer></script>
-  <script src="admin.js?v=cms-fix-1" defer></script>
+  <script src="../js/cms-render.js?v=sponsors-1" defer></script>
+  <script src="admin.js?v=sponsors-1" defer></script>
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
   <div id="app">
-    <section id="login-view" class="panel login-panel" hidden>
+    <section id="login-view" class="panel login-panel">
       <p class="brand-mark">SELENA</p>
       <h1>Yönetim paneli</h1>
       <p class="muted">Yalnızca yetkili yöneticiler giriş yapabilir.</p>
@@ -50,8 +50,8 @@
           <p class="muted small" id="status-line">Taslak · henüz kaydedilmedi</p>
         </div>
         <div class="top-actions">
-          <button type="button" id="btn-save-draft" class="btn soft">Taslağı Kaydet</button>
-          <button type="button" id="btn-publish" class="btn">Yayınla</button>
+          <button type="button" id="btn-save-draft" class="btn">Kaydet</button>
+          <button type="button" id="btn-publish" class="btn soft">Yayınla</button>
           <button type="button" id="btn-discard" class="btn ghost">Değişiklikleri İptal Et</button>
           <button type="button" id="btn-restore" class="btn ghost">Yayındaki Sürüme Dön</button>
           <button type="button" id="logout-btn" class="btn ghost">Çıkış</button>
@@ -61,6 +61,7 @@
       <nav class="tabs" aria-label="Yönetim sekmeleri">
         <button type="button" class="tab active" data-tab="sections">Alanlar</button>
         <button type="button" class="tab" data-tab="items">Sponsorlar</button>
+        <button type="button" class="tab" data-tab="social">Sosyal</button>
         <button type="button" class="tab" data-tab="preview">Önizleme</button>
       </nav>
 
@@ -84,6 +85,13 @@
         <div id="items-list" class="stack"></div>
       </div>
 
+      <div id="tab-social" class="tab-panel" hidden>
+        <div class="toolbar">
+          <p class="muted small">Sosyal kartların hesapları, bağlantıları ve görünürlüğü. Kaydet ana sayfadaki sosyal alanı günceller.</p>
+        </div>
+        <div id="social-list" class="stack"></div>
+      </div>
+
       <div id="tab-preview" class="tab-panel" hidden>
         <div class="toolbar preview-toolbar">
           <div class="seg" role="group" aria-label="Önizleme boyutu">
@@ -93,7 +101,7 @@
           </div>
           <button type="button" id="btn-reset-image-pos" class="btn ghost">Görsel Konumunu Sıfırla</button>
         </div>
-        <p class="muted small">Önizleme taslağı gösterir. Ziyaretçiler yalnızca <strong>Yayınla</strong> sonrası güncellenen içeriği görür.</p>
+        <p class="muted small">Önizleme taslağı gösterir. <strong>Kaydet</strong> değişiklikleri ana sayfaya hemen yansıtır. Sponsorları sürükleyerek sıralayın; logo, banner, bağlantı ve boyut alanları kartın içindedir.</p>
         <div id="preview-frame" class="preview-frame vp-desktop">
           <div id="preview-mount" class="wall-stage"></div>
         </div>

@@ -76,6 +76,11 @@
     const border = safeCssColor(item.borderColor) ? `border-color:${safeCssColor(item.borderColor)};` : "";
     const bgc = safeCssColor(item.backgroundColor) ? `background:${safeCssColor(item.backgroundColor)};` : "";
     const color = safeCssColor(item.textColor) ? `color:${safeCssColor(item.textColor)};` : "";
+    const sizeBits = [];
+    if (Number.isFinite(item.cardHeight)) sizeBits.push(`min-height:${item.cardHeight}px`, `height:${item.cardHeight}px`);
+    if (Number.isFinite(item.bannerHeight)) sizeBits.push(`--cms-banner-h:${item.bannerHeight}px`);
+    if (Number.isFinite(item.logoSize)) sizeBits.push(`--cms-logo-h:${item.logoSize}px`);
+    const sizeStyle = sizeBits.length ? `${sizeBits.join(";")};` : "";
     const fontRaw = String(item.fontSize || "").trim();
     const fontSafe = /^\d+(\.\d+)?(px|rem|em|%)$/i.test(fontRaw)
       ? fontRaw
@@ -93,7 +98,7 @@
           : item.image?.aspectRatio
             ? `aspect-ratio:${escapeAttr(item.image.aspectRatio)};`
             : "";
-      return `<${tag} class="cms-card cms-card--image-only" data-item-id="${escapeAttr(item.id)}"${hrefAttr} style="${border}${bgc}${ratio}">
+      return `<${tag} class="cms-card cms-card--image-only" data-item-id="${escapeAttr(item.id)}"${hrefAttr} style="${border}${bgc}${ratio}${sizeStyle}">
         ${imgTag(src, "cms-card__media", item, item.name || "")}
       </${tag}>`;
     }
@@ -101,7 +106,7 @@
     if (mode === "logo_only" || layout === "logo_only") {
       const src = item.logoUrl || item.bannerUrl;
       if (!src) return "";
-      return `<${tag} class="cms-card cms-card--logo-only" data-item-id="${escapeAttr(item.id)}"${hrefAttr} style="${border}${bgc}">
+      return `<${tag} class="cms-card cms-card--logo-only" data-item-id="${escapeAttr(item.id)}"${hrefAttr} style="${border}${bgc}${sizeStyle}">
         ${imgTag(src, "cms-card__logo", item, item.name || "", "logo")}
       </${tag}>`;
     }
@@ -126,7 +131,7 @@
       .filter(Boolean)
       .join(" ");
 
-    return `<${tag} class="${cls}" data-item-id="${escapeAttr(item.id)}"${hrefAttr} style="${border}${bgc}${color}${font}">
+    return `<${tag} class="${cls}" data-item-id="${escapeAttr(item.id)}"${hrefAttr} style="${border}${bgc}${color}${font}${sizeStyle}">
       ${bg ? imgTag(bg, "cms-card__bg", item, "", "background") : ""}
       ${overlay > 0 ? `<span class="cms-card__overlay" style="opacity:${overlay}" aria-hidden="true"></span>` : ""}
       <span class="cms-card__body">
@@ -315,11 +320,49 @@
     }
   };
 
+  const applySocial = (doc) => {
+    const rows = Array.isArray(doc?.social) ? doc.social : null;
+    if (!rows) return;
+    const cards = [...document.querySelectorAll("#sosyal .sc")];
+    rows.forEach((row, i) => {
+      const card = cards[i];
+      if (!card) return;
+      card.hidden = row.visible === false;
+      if (row.visible === false) return;
+      const href = safeUrl(row.url);
+      if (card.tagName === "A") {
+        if (href) {
+          card.href = href;
+          card.classList.remove("nolink");
+        }
+      }
+      const handle = card.querySelector("h4");
+      const desc = card.querySelector("p");
+      const cta = card.querySelector(".go");
+      const img = card.querySelector("img");
+      if (handle && row.handle) handle.textContent = row.handle;
+      if (desc && row.description) desc.textContent = row.description;
+      if (cta && row.cta) cta.textContent = row.cta;
+      if (img && row.image) img.src = bust(row.image, doc.updatedAt || row.id);
+    });
+  };
+
   const bootPublic = async () => {
     const mount = document.getElementById("cms-wall");
     if (!mount) return;
-    const doc = await loadPublishedDoc();
-    renderDocument(doc, mount);
+    let stamp = "";
+    const paint = async () => {
+      const doc = await loadPublishedDoc();
+      const next = String(doc?.updatedAt || "seed");
+      if (stamp && next === stamp && mount.querySelector(".cms-sec")) return;
+      stamp = next;
+      renderDocument(doc, mount);
+      applySocial(doc);
+    };
+    await paint();
+    window.setInterval(() => {
+      paint().catch(() => {});
+    }, 4000);
   };
 
   window.SelenaRender = {

@@ -74,7 +74,7 @@
     dirty = on;
     statusLine.textContent = on
       ? `Taslak (${sourceLabel}) · kaydedilmemiş değişiklikler var`
-      : `Taslak (${sourceLabel}) · kaydedildi (ziyaretçiler için Yayınla’ya basın)`;
+      : `Taslak (${sourceLabel}) · kaydedildi`;
     refreshLivePreview();
   };
 
@@ -544,15 +544,16 @@
         card.innerHTML = `
           <div class="row">
             <div>
+              <p class="drag-hint" aria-hidden="true">↕ Sürükle</p>
               <h3>${escapeHtml(item.name)}</h3>
-              <p class="muted small">${escapeHtml(MODE_LABELS[item.displayMode] || item.displayMode)} · ${item.visible ? "Görünür" : "Gizli"}</p>
+              <p class="muted small">${escapeHtml(MODE_LABELS[item.displayMode] || item.displayMode)} · ${item.visible ? "Aktif" : "Pasif"}</p>
               <p class="dim-chip">${nw && nh ? `Yüklenen görsel boyutu: <strong>${nw}×${nh} px</strong>` : "Henüz görsel yüklenmedi"}</p>
             </div>
             <div class="card-actions">
               <button type="button" class="btn ghost" data-act="up">↑ Yukarı Taşı</button>
               <button type="button" class="btn ghost" data-act="down">↓ Aşağı Taşı</button>
               <button type="button" class="btn ghost" data-act="dup">Çoğalt</button>
-              <button type="button" class="btn ghost" data-act="toggle">${item.visible ? "Gizle" : "Göster"}</button>
+              <button type="button" class="btn ghost" data-act="toggle">${item.visible ? "Pasif yap" : "Aktif yap"}</button>
               <button type="button" class="btn danger" data-act="del">Sil</button>
             </div>
           </div>
@@ -610,6 +611,20 @@
                 <input data-f="url" type="url" value="${escapeAttr(item.url ?? "")}" placeholder="https://">
               </label>
               ${hint("Boş bırakılırsa kart tıklanamaz.")}
+
+              <div class="cat-title">Boyutlar</div>
+              <div class="grid-3">
+                <label>Kart yüksekliği (px)
+                  <input data-f="cardHeight" type="number" min="48" max="720" value="${item.cardHeight ?? ""}" placeholder="Otomatik">
+                </label>
+                <label>Banner yüksekliği (px)
+                  <input data-f="bannerHeight" type="number" min="48" max="720" value="${item.bannerHeight ?? ""}" placeholder="Otomatik">
+                </label>
+                <label>Logo boyutu (px)
+                  <input data-f="logoSize" type="number" min="16" max="240" value="${item.logoSize ?? ""}" placeholder="Otomatik">
+                </label>
+              </div>
+              ${hint("Boş bırakılırsa kart, bölüm düzenindeki otomatik boyutu kullanır. Sürükleyerek sıralayın.")}
 
               <div class="cat-title">Görseller ve Logo</div>
               <div class="grid-3">
@@ -682,6 +697,10 @@
             }
             if (el.type === "checkbox") item[f] = el.checked;
             else if (f === "overlayOpacity") item.overlayOpacity = Number(el.value);
+            else if (f === "cardHeight" || f === "logoSize" || f === "bannerHeight") {
+              const raw = String(el.value || "").trim();
+              item[f] = raw === "" ? null : Number(raw);
+            }
             else if (f === "displayMode") {
               item.displayMode = el.value;
               if (el.value === "image_only") {
@@ -853,6 +872,58 @@
       });
   };
 
+  const socialRows = () => {
+    if (!Array.isArray(draft.social) || !draft.social.length) {
+      draft.social = CMS().normalizeSocial(CMS().DEFAULT_SOCIAL);
+    }
+    return draft.social;
+  };
+
+  const renderSocial = () => {
+    const root = $("#social-list");
+    if (!root) return;
+    root.innerHTML = "";
+    socialRows().forEach((row) => {
+      const card = document.createElement("article");
+      card.className = "cms-admin-card";
+      card.innerHTML = `
+        <div class="row">
+          <div>
+            <h3>${escapeHtml(row.handle || row.platform)}</h3>
+            <p class="muted small">${escapeHtml(row.platform)} · ${row.visible ? "Aktif" : "Pasif"}</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <label>Hesap
+            <input data-s="handle" type="text" value="${escapeAttr(row.handle)}">
+          </label>
+          <label>Platform
+            <input data-s="platform" type="text" value="${escapeAttr(row.platform)}">
+          </label>
+          <label>Bağlantı
+            <input data-s="url" type="url" value="${escapeAttr(row.url)}" placeholder="https://">
+          </label>
+          <label>Buton yazısı
+            <input data-s="cta" type="text" value="${escapeAttr(row.cta)}">
+          </label>
+          <label>Açıklama
+            <input data-s="description" type="text" value="${escapeAttr(row.description)}">
+          </label>
+          <label class="toggle tight"><input data-s="visible" type="checkbox" ${row.visible ? "checked" : ""}> Sitede görünür</label>
+        </div>
+      `;
+      card.querySelectorAll("[data-s]").forEach((el) => {
+        el.addEventListener("change", () => {
+          const key = el.getAttribute("data-s");
+          row[key] = el.type === "checkbox" ? el.checked : el.value;
+          setDirty(true);
+          renderSocial();
+        });
+      });
+      root.appendChild(card);
+    });
+  };
+
   const renderPreview = () => {
     const frame = $("#preview-frame");
     frame.className = `preview-frame vp-${previewVp}`;
@@ -862,6 +933,7 @@
   const renderAll = () => {
     if (activeTab === "sections") renderSections();
     if (activeTab === "items") renderItems();
+    if (activeTab === "social") renderSocial();
     if (activeTab === "preview") renderPreview();
   };
 
@@ -870,6 +942,7 @@
     $$(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     $("#tab-sections").hidden = tab !== "sections";
     $("#tab-items").hidden = tab !== "items";
+    $("#tab-social").hidden = tab !== "social";
     $("#tab-preview").hidden = tab !== "preview";
     renderAll();
   };
@@ -947,7 +1020,7 @@
     $("#btn-save-draft")?.addEventListener("click", () =>
       withBusy(async () => {
         try {
-          await saveDoc("draft");
+          await saveDoc("published");
         } catch (err) {
           toast(err.message, "err");
         }
@@ -1041,18 +1114,22 @@
       return;
     }
     bind();
+    showLogin();
     const sb = ensureClient();
-    const { data } = await sb.auth.getSession();
-    if (data?.session) {
-      try {
+    if (!sb) return;
+    try {
+      const sessionResult = await Promise.race([
+        sb.auth.getSession(),
+        new Promise((resolve) => setTimeout(() => resolve({ data: {} }), 4000)),
+      ]);
+      if (sessionResult?.data?.session) {
         await requireAdmin(sb);
         await showAdmin();
-        return;
-      } catch (_) {
-        await sb.auth.signOut();
       }
+    } catch (_) {
+      try { await sb.auth.signOut(); } catch (_) {}
+      showLogin();
     }
-    showLogin();
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

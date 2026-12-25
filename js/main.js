@@ -9,6 +9,7 @@
   const pl = $("#pl");
   const gv = $("#gv");
   const sea = $("#sea");
+  if (!gate) document.body.classList.add("entered");
 
   /* ---------- particles on gate ---------- */
   const canvas = $("#particles");
@@ -161,15 +162,15 @@
     }, 0);
   };
 
-  $("#enter").addEventListener("click", () => enterSite(true));
-  $("#silent").addEventListener("click", () => enterSite(false));
+  $("#enter")?.addEventListener("click", () => enterSite(true));
+  $("#silent")?.addEventListener("click", () => enterSite(false));
 
-  pp.addEventListener("click", () => {
-    if (au.paused) play();
+  pp?.addEventListener("click", () => {
+    if (!au || au.paused) play();
     else pauseSoft();
   });
-  au.addEventListener("play", ui);
-  au.addEventListener("pause", ui);
+  au?.addEventListener("play", ui);
+  au?.addEventListener("pause", ui);
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && !au.paused) {
@@ -191,7 +192,7 @@
 
   /* ---------- nav solid ---------- */
   const nav = $("#nav");
-  const onScroll = () => nav.classList.toggle("solid", scrollY > 60);
+  const onScroll = () => nav?.classList.toggle("solid", scrollY > 24);
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
@@ -253,8 +254,8 @@
   const film = $("#film");
   if (film) {
     const step = () => film.querySelector(".fr").getBoundingClientRect().width + 14;
-    $("#prev").addEventListener("click", () => film.scrollBy({ left: -step(), behavior: "smooth" }));
-    $("#next").addEventListener("click", () => film.scrollBy({ left: step(), behavior: "smooth" }));
+    $("#prev")?.addEventListener("click", () => film.scrollBy({ left: -step(), behavior: "smooth" }));
+    $("#next")?.addEventListener("click", () => film.scrollBy({ left: step(), behavior: "smooth" }));
     film.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight") film.scrollBy({ left: step(), behavior: "smooth" });
       if (e.key === "ArrowLeft") film.scrollBy({ left: -step(), behavior: "smooth" });

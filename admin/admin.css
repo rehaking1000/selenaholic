@@ -127,6 +127,7 @@ input:focus,textarea:focus,select:focus{
   border:1px solid var(--line);background:rgba(22,11,18,.95);backdrop-filter:blur(10px);
   font-weight:600;
 }
+.drag-hint{margin:0 0 4px;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:800}
 .toast.ok{border-color:rgba(93,222,160,.35);color:var(--ok)}
 .toast.err{border-color:rgba(255,107,138,.4);color:var(--err)}
 .toast.warn{border-color:rgba(240,197,122,.4);color:var(--warn)}
