@@ -1,0 +1,16 @@
+{
+  "name": "selenaholic",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Selena site + lightweight Supabase admin",
+  "scripts": {
+    "build": "node scripts/prepare-public.mjs",
+    "start": "node scripts/write-env.mjs && node server.mjs",
+    "dev": "node scripts/write-env.mjs && node server.mjs",
+    "test:cms": "node scripts/test-cms.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "type": "module"
+}
