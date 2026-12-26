@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Selena önizleme</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css?v=sponsors-3">
+  <script src="../js/cms-model.js"></script>
+  <script src="../js/cms-image.js"></script>
+  <script src="../js/cms-render.js?v=sponsors-3"></script>
+  <style>
+    html, body { margin: 0; background: #08050a; }
+    .page-sponsors { padding-top: 16px; padding-bottom: 24px; }
+  </style>
+</head>
+<body class="sponsor-home entered">
+  <main class="page-sponsors" id="top">
+    <section class="sec wall" id="sponsorlar">
+      <div class="wall-stage">
+        <div id="preview-wall" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const mount = document.getElementById("preview-wall");
+    const paint = (doc) => {
+      if (!doc || !window.SelenaRender) return;
+      window.SelenaRender.renderDocument(doc, mount);
+      const height = Math.ceil(document.documentElement.scrollHeight);
+      parent.postMessage({ type: "selena-preview-size", height }, location.origin);
+    };
+    window.addEventListener("message", (event) => {
+      if (event.origin !== location.origin) return;
+      if (event.data?.type !== "selena-preview") return;
+      paint(event.data.doc);
+    });
+    parent.postMessage({ type: "selena-preview-ready" }, location.origin);
+  </script>
+</body>
+</html>

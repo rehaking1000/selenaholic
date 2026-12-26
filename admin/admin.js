@@ -25,6 +25,32 @@
     custom: "Özel İçerik",
   };
 
+  const HOME_LAYOUT = {
+    banner: "Ana sayfada kayan banner",
+    community_1: "Ana sayfada tam genişlik şerit",
+    community_2: "Ana sayfada tam genişlik şerit",
+    featured: "Ana sayfada yatay özel kartlar",
+    cells: "Ana sayfada 4 hücre",
+    top: "Ana sayfada 2 sütun bilgisayar, 3 sütun telefon",
+    ana: "Ana sayfada 3 sütun",
+    gold: "Ana sayfada 3 sütun",
+    sponsor: "Ana sayfada 4 sütun bilgisayar, 3 sütun telefon",
+  };
+
+  const HOME_COLS = {
+    banner: { colsDesktop: 1, colsMobile: 1, gap: 16 },
+    community_1: { colsDesktop: 1, colsMobile: 1, gap: 16 },
+    community_2: { colsDesktop: 1, colsMobile: 1, gap: 16 },
+    featured: { colsDesktop: 1, colsMobile: 1, gap: 16 },
+    cells: { colsDesktop: 4, colsMobile: 4, gap: 16 },
+    top: { colsDesktop: 2, colsMobile: 3, gap: 20 },
+    ana: { colsDesktop: 3, colsMobile: 3, gap: 20 },
+    gold: { colsDesktop: 3, colsMobile: 3, gap: 18 },
+    sponsor: { colsDesktop: 4, colsMobile: 3, gap: 16 },
+  };
+
+  let previewReady = false;
+
   const loginView = $("#login-view");
   const adminView = $("#admin-view");
   const toastEl = $("#toast");
@@ -64,10 +90,26 @@
     }, 4500);
   };
 
+  const previewWidth = () => (previewVp === "mobile" ? 390 : previewVp === "tablet" ? 768 : 1440);
+
+  const fitPreviewFrame = (contentHeight) => {
+    const frame = $("#preview-frame");
+    const iframe = $("#preview-iframe");
+    if (!frame || !iframe) return;
+    const width = previewWidth();
+    iframe.style.width = `${width}px`;
+    if (contentHeight) iframe.style.height = `${Math.max(480, contentHeight)}px`;
+    const available = Math.max(280, frame.clientWidth - 2);
+    const scale = Math.min(1, available / width);
+    iframe.style.transform = `scale(${scale})`;
+    frame.style.height = `${Math.ceil((contentHeight || iframe.offsetHeight) * scale) + 8}px`;
+  };
+
   const refreshLivePreview = () => {
-    const mount = $("#preview-mount");
-    if (!mount || !draft || !window.SelenaRender) return;
-    window.SelenaRender.renderDocument(draft, mount);
+    const iframe = $("#preview-iframe");
+    if (!iframe || !draft || !previewReady) return;
+    iframe.contentWindow?.postMessage({ type: "selena-preview", doc: draft }, location.origin);
+    fitPreviewFrame();
   };
 
   const setDirty = (on) => {
@@ -310,11 +352,15 @@
       card.draggable = true;
       card.dataset.sectionId = sec.id;
       const open = index === 0;
+      const homeCols = HOME_COLS[sec.key] || null;
+      const colsDesktop = homeCols ? homeCols.colsDesktop : sec.colsDesktop;
+      const colsMobile = homeCols ? homeCols.colsMobile : sec.colsMobile;
+      const gap = homeCols ? homeCols.gap : sec.gap;
       card.innerHTML = `
         <div class="row">
           <div>
             <h3>${escapeHtml(sec.name)}</h3>
-            <p class="muted small">${escapeHtml(LAYOUT_LABELS[sec.layout] || sec.layout)} · ${sec.items.length} sponsor · ${sec.visible ? "Görünür" : "Gizli"}</p>
+            <p class="muted small">${escapeHtml(HOME_LAYOUT[sec.key] || LAYOUT_LABELS[sec.layout] || sec.layout)} · ${sec.items.length} sponsor · ${sec.visible ? "Görünür" : "Gizli"}</p>
           </div>
           <div class="card-actions">
             <button type="button" class="btn soft" data-act="add-item">+ Sponsor Ekle</button>
@@ -336,31 +382,35 @@
               <label>Kısa açıklama
                 <input data-f="description" type="text" value="${escapeAttr(sec.description || "")}" placeholder="İsteğe bağlı">
               </label>
-              <label>Görünüm düzeni
-                <select data-f="layout">
-                  ${CMS().LAYOUTS.map((l) => `<option value="${l}" ${sec.layout === l ? "selected" : ""}>${escapeHtml(LAYOUT_LABELS[l] || l)}</option>`).join("")}
-                </select>
-              </label>
               <label>İkon (isteğe bağlı)
                 <input data-f="icon" type="text" value="${escapeAttr(sec.icon || "")}" placeholder="Örn. yıldız">
               </label>
             </div>
-            ${hint("Görünüm düzeni, sponsorların sitede nasıl dizileceğini belirler.")}
+            ${
+              HOME_LAYOUT[sec.key]
+                ? `<p class="home-layout-note">${escapeHtml(HOME_LAYOUT[sec.key])}. Bu alanın dizilimi ana sayfadaki sponsor düzenine bağlıdır.</p>`
+                : hint("Görünüm düzeni, sponsorların sitede nasıl dizileceğini belirler.")
+            }
 
             <div class="cat-title">Görünüm Ayarları</div>
             <div class="grid-3">
+              <label>Görünüm düzeni
+                <select data-f="layout" ${HOME_LAYOUT[sec.key] ? "disabled" : ""}>
+                  ${CMS().LAYOUTS.map((l) => `<option value="${l}" ${sec.layout === l ? "selected" : ""}>${escapeHtml(LAYOUT_LABELS[l] || l)}</option>`).join("")}
+                </select>
+              </label>
               <label>Bilgisayar sütun sayısı
-                <input data-f="colsDesktop" type="number" min="1" max="8" value="${sec.colsDesktop}">
+                <input data-f="colsDesktop" type="number" min="1" max="8" value="${colsDesktop}" ${HOME_LAYOUT[sec.key] ? "disabled" : ""}>
               </label>
               <label>Telefon sütun sayısı
-                <input data-f="colsMobile" type="number" min="1" max="4" value="${sec.colsMobile}">
+                <input data-f="colsMobile" type="number" min="1" max="4" value="${colsMobile}" ${HOME_LAYOUT[sec.key] ? "disabled" : ""}>
               </label>
               <label>Kart aralığı (px)
-                <input data-f="gap" type="number" min="0" max="64" value="${sec.gap}">
+                <input data-f="gap" type="number" min="0" max="64" value="${gap}" ${HOME_LAYOUT[sec.key] ? "disabled" : ""}>
               </label>
             </div>
-            ${hint("Bilgisayar sütun sayısı: bilgisayarda yan yana kaç sponsor gösterileceğini belirler.")}
-            ${hint("Telefon sütun sayısı: telefonda yan yana kaç sponsor gösterileceğini belirler.")}
+            ${HOME_LAYOUT[sec.key] ? "" : hint("Bilgisayar sütun sayısı: bilgisayarda yan yana kaç sponsor gösterileceğini belirler.")}
+            ${HOME_LAYOUT[sec.key] ? "" : hint("Telefon sütun sayısı: telefonda yan yana kaç sponsor gösterileceğini belirler.")}
 
             <div class="cat-title">Renkler</div>
             <div class="grid-3">
@@ -927,7 +977,7 @@
   const renderPreview = () => {
     const frame = $("#preview-frame");
     frame.className = `preview-frame vp-${previewVp}`;
-    window.SelenaRender.renderDocument(draft, $("#preview-mount"));
+    refreshLivePreview();
   };
 
   const renderAll = () => {
@@ -1003,6 +1053,19 @@
         renderPreview();
       })
     );
+
+    window.addEventListener("message", (event) => {
+      if (event.origin !== location.origin) return;
+      if (event.data?.type === "selena-preview-ready") {
+        previewReady = true;
+        refreshLivePreview();
+      }
+      if (event.data?.type === "selena-preview-size") fitPreviewFrame(Number(event.data.height) || 0);
+    });
+    $("#preview-iframe")?.addEventListener("load", () => {
+      previewReady = true;
+      refreshLivePreview();
+    });
 
     $("#btn-reset-image-pos")?.addEventListener("click", () => {
       draft.sections.forEach((s) =>
