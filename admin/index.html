@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@550;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/main.css?v=sponsors-2">
-  <link rel="stylesheet" href="admin.css?v=sponsors-2">
+  <link rel="stylesheet" href="../css/main.css?v=sponsors-3">
+  <link rel="stylesheet" href="admin.css?v=sponsors-3">
   <script src="../js/env.js"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js" crossorigin="anonymous" defer></script>
@@ -17,8 +17,8 @@
   <script src="../js/cms-model.js" defer></script>
   <script src="../js/cms-image.js" defer></script>
   <script src="../js/cms-positioner.js" defer></script>
-  <script src="../js/cms-render.js?v=sponsors-2" defer></script>
-  <script src="admin.js?v=sponsors-2" defer></script>
+  <script src="../js/cms-render.js?v=sponsors-3" defer></script>
+  <script src="admin.js?v=sponsors-3" defer></script>
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -101,9 +101,9 @@
           </div>
           <button type="button" id="btn-reset-image-pos" class="btn ghost">Görsel Konumunu Sıfırla</button>
         </div>
-        <p class="muted small">Önizleme taslağı gösterir. <strong>Kaydet</strong> değişiklikleri ana sayfaya hemen yansıtır. Sponsorları sürükleyerek sıralayın; logo, banner, bağlantı ve boyut alanları kartın içindedir.</p>
+        <p class="muted small">Önizleme, ana sayfadaki sponsor düzenini bilgisayar ve telefon genişliğinde gösterir. <strong>Kaydet</strong> değişiklikleri ana sayfaya hemen yansıtır. Sponsorları sürükleyerek sıralayın; logo, banner, bağlantı ve boyut alanları kartın içindedir.</p>
         <div id="preview-frame" class="preview-frame vp-desktop">
-          <div id="preview-mount" class="wall-stage"></div>
+          <iframe id="preview-iframe" title="Ana sayfa sponsor önizlemesi" src="preview.html?v=sponsors-3"></iframe>
         </div>
       </div>
     </section>
