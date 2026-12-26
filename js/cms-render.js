@@ -145,6 +145,18 @@
     </${tag}>`;
   };
 
+  const REF_LAYOUT = {
+    banner: { role: "slider" },
+    community_1: { role: "strip" },
+    community_2: { role: "strip" },
+    featured: { role: "special" },
+    cells: { role: "cells" },
+    top: { role: "rank", colsD: 2, colsM: 3, gap: 20 },
+    ana: { role: "rank", colsD: 3, colsM: 3, gap: 20 },
+    gold: { role: "info", colsD: 3, colsM: 3, gap: 18 },
+    sponsor: { role: "promo", colsD: 4, colsM: 3, gap: 16 },
+  };
+
   const renderSection = (section) => {
     if (!section?.visible) return "";
     const items = (section.items || []).filter((it) => it.visible);
@@ -153,10 +165,11 @@
       return "";
     }
 
-    const layout = section.layout || "grid";
-    const colsD = section.colsDesktop || 3;
-    const colsM = section.colsMobile || 1;
-    const gap = section.gap ?? 16;
+    const ref = REF_LAYOUT[section.key] || null;
+    const layout = ref?.role === "slider" ? "carousel" : section.layout || "grid";
+    const colsD = ref?.colsD || section.colsDesktop || 3;
+    const colsM = ref?.colsM || section.colsMobile || 1;
+    const gap = ref?.gap ?? section.gap ?? 16;
     const colors = section.colors || {};
     const bgSafe = safeCssColor(colors.background);
     const borderSafe = safeCssColor(colors.border);
@@ -181,12 +194,20 @@
         }</div>`
       : "";
 
+    const roleClass = ref ? ` cms-sec--role-${ref.role}` : "";
+
     if (layout === "carousel" || layout === "slider") {
-      const slides = items.map((it) => `<div class="cms-slide">${renderCard(it, layout === "slider" ? "custom" : it.displayMode)}</div>`).join("");
+      const slides = items
+        .map((it) => {
+          const banner = it.bannerUrl || it.backgroundUrl || it.logoUrl;
+          const slideItem = banner ? { ...it, displayMode: "image_only", bannerUrl: banner } : it;
+          return `<div class="cms-slide">${renderCard(slideItem, "image_only")}</div>`;
+        })
+        .join("");
       const dots = items
         .map((_, i) => `<button type="button" data-dot="${i}" aria-label="Slayt ${i + 1}"></button>`)
         .join("");
-      return `<div class="cms-sec cms-sec--carousel" data-section-id="${escapeAttr(section.id)}" style="${shellStyle}">
+      return `<div class="cms-sec cms-sec--carousel${roleClass}" data-section-id="${escapeAttr(section.id)}" style="${shellStyle}">
         ${titleHtml}
         <div class="cms-car" data-cms-carousel>
           <div class="cms-trk">${slides}</div>
@@ -197,16 +218,51 @@
       </div>`;
     }
 
+    if (ref?.role === "strip") {
+      const cards = items
+        .map((it) => {
+          const banner = it.bannerUrl || it.backgroundUrl;
+          if (banner) return renderCard({ ...it, displayMode: "image_only", bannerUrl: banner }, "image_only");
+          return renderCard(it, "full_banner");
+        })
+        .join("");
+      return `<div class="cms-sec cms-sec--strip${roleClass}" data-section-id="${escapeAttr(section.id)}" style="${shellStyle}">
+        ${titleHtml}
+        <div class="cms-sec__list">${cards}</div>
+      </div>`;
+    }
+
+    if (ref?.role === "cells") {
+      const cells = items
+        .map((it) => {
+          const href = safeUrl(it.url);
+          const tag = href ? "a" : "div";
+          const hrefAttr = href ? ` href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer"` : "";
+          const logo = it.logoUrl ? imgTag(it.logoUrl, "cms-card__logo", it, it.name || "", "logo") : "";
+          const title = it.title ? `<b>${escapeHtml(it.title)}</b>` : "";
+          const desc = it.description ? `<small>${escapeHtml(it.description)}</small>` : "";
+          return `<${tag} class="cms-cell"${hrefAttr} data-item-id="${escapeAttr(it.id)}">${logo}${title}${desc}</${tag}>`;
+        })
+        .join("");
+      return `<div class="cms-sec cms-sec--cells${roleClass}" data-section-id="${escapeAttr(section.id)}" style="${shellStyle}">
+        ${titleHtml}
+        <div class="cms-cellrow">${cells}</div>
+      </div>`;
+    }
+
+    const cardLayout = ref?.role === "special" ? "list" : layout;
     const gridLayouts = new Set(["grid", "logo_only", "image_only", "custom", "single"]);
     const listLayouts = new Set(["list", "full_banner"]);
-    const bodyClass = listLayouts.has(layout)
-      ? "cms-sec__list"
-      : gridLayouts.has(layout)
-        ? "cms-sec__grid"
-        : "cms-sec__grid";
+    const bodyClass = listLayouts.has(cardLayout) ? "cms-sec__list" : "cms-sec__grid";
+    const roleCard = ref?.role === "rank" ? "rank" : ref?.role === "info" ? "info" : ref?.role === "promo" ? "promo" : ref?.role === "special" ? "special" : "";
 
-    const cards = items.map((it) => renderCard(it, layout)).join("");
-    return `<div class="cms-sec cms-sec--${escapeAttr(layout)}" data-section-id="${escapeAttr(section.id)}" style="${shellStyle}">
+    const cards = items
+      .map((it) => {
+        const html = renderCard(it, cardLayout);
+        return roleCard ? html.replace('class="cms-card', `class="cms-card cms-card--${roleCard}`) : html;
+      })
+      .join("");
+    return `<div class="cms-sec cms-sec--${escapeAttr(cardLayout)}${roleClass}" data-section-id="${escapeAttr(section.id)}" style="${shellStyle}">
       ${titleHtml}
       <div class="${bodyClass}">${cards}</div>
     </div>`;
